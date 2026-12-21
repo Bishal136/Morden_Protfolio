@@ -1,375 +1,741 @@
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  Download,
-  Mail,
-  ChevronRight,
-  Cpu,
-  Layers,
-  Database,
-  Terminal,
-  Zap,
-} from 'lucide-react';
-import { GithubIcon, LinkedinIcon } from '../components/common/SocialIcons';
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+} from 'motion/react';
 import { useGetProfileQuery } from '../features/profile/profileApiSlice';
 import { useGetSkillsQuery } from '../features/skills/skillsApiSlice';
-import { useGetProjectsQuery } from '../features/projects/projectsApiSlice';
-import SkillCard from '../components/common/SkillCard';
-import ProjectCard from '../components/common/ProjectCard';
-import { HeroSkeleton, SkillsBentoSkeleton, CardSkeleton } from '../components/common/Skeleton';
-import useDocumentTitle from '../hooks/useDocumentTitle';
 import siteConfig from '../config/siteConfig';
+import useDocumentTitle from '../hooks/useDocumentTitle';
+import { smoothScrollTo } from '../hooks/useSmoothScroll';
+import SkillCard from '../components/common/SkillCard';
+import SectionNavigator from '../components/common/SectionNavigator';
+import InteractivePortrait from '../components/common/InteractivePortrait';
+import { HeroSkeleton, SkillsBentoSkeleton } from '../components/common/Skeleton';
+import { getCategoryIcon } from '../utils/skillIcons';
+import {
+  APPLE_SPRING,
+  APPLE_SPRING_SNAPPY,
+  APPLE_SPRING_SHOWCASE,
+  APPLE_VIEWPORT,
+  heroMaskReveal,
+  cardDepthReveal,
+  bentoSlideReveal,
+  staggerGrid,
+} from '../utils/appleMotion';
+import {
+  HERO_DEFAULT_COPY,
+  CORE_DISCIPLINES,
+  DISCIPLINE_ACCENTS,
+  PILLAR_ACCENTS,
+  SKILLS_SECTION_COPY,
+  ENGINEERING_PILLARS,
+  ABOUT_SECTION_COPY,
+  buildCapabilityPanels,
+} from '../data/homeCapabilities';
 
-// Fallback categorized skills for the 4-Card Bento Grid
-const fallbackBentoSkills = {
-  frontend: [
-    { _id: 'fs1', name: 'React.js', icon: 'react', proficiency: 'Core', category: 'Frontend' },
-    { _id: 'fs2', name: 'Redux Toolkit', icon: 'redux', proficiency: 'Core', category: 'Frontend' },
-    { _id: 'fs3', name: 'Tailwind CSS', icon: 'tailwind', proficiency: 'Production', category: 'Frontend' },
-    { _id: 'fs4', name: 'JavaScript', icon: 'javascript', proficiency: 'Core', category: 'Frontend' },
-  ],
-  backend: [
-    { _id: 'bs1', name: 'Node.js', icon: 'node', proficiency: 'Core', category: 'Backend' },
-    { _id: 'bs2', name: 'Express.js', icon: 'express', proficiency: 'Core', category: 'Backend' },
-    { _id: 'bs3', name: 'RESTful APIs', icon: 'code', proficiency: 'Production', category: 'Backend' },
-    { _id: 'bs4', name: 'JWT & OAuth', icon: 'shield', proficiency: 'Production', category: 'Backend' },
-  ],
-  database: [
-    { _id: 'ds1', name: 'MongoDB', icon: 'mongodb', proficiency: 'Core', category: 'Database' },
-    { _id: 'ds2', name: 'MySQL', icon: 'mysql', proficiency: 'Production', category: 'Database' },
-    { _id: 'ds3', name: 'Mongoose ODM', icon: 'mongodb', proficiency: 'Core', category: 'Database' },
-    { _id: 'ds4', name: 'RTK Query Cache', icon: 'redux', proficiency: 'Core', category: 'Database' },
-  ],
-  systems: [
-    { _id: 'ss1', name: 'C Programming', icon: 'c', proficiency: 'Core', category: 'Systems' },
-    { _id: 'ss2', name: 'Git & GitHub', icon: 'git', proficiency: 'Production', category: 'Systems' },
-    { _id: 'ss3', name: 'Memory & Valgrind', icon: 'c', proficiency: 'Core', category: 'Systems' },
-    { _id: 'ss4', name: 'Linux / VPS CLI', icon: 'code', proficiency: 'Production', category: 'Systems' },
-  ],
+const DEFAULT_PORTRAIT = '/Facebook.jpeg';
+const MotionLink = motion.create(Link);
+
+const DISCIPLINE_TARGET_PANELS = {
+  '01': '#panel-frontend',
+  '02': '#panel-backend',
+  '03': '#panel-frontend',
+  '04': '#panel-systems',
+};
+
+const skillTileVariants = {
+  hidden: { opacity: 0, y: 18, scale: 0.94 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: APPLE_SPRING_SNAPPY,
+  },
 };
 
 export const Home = () => {
-  useDocumentTitle('Bishal Biswas | Full-Stack MERN & Systems (C) Developer');
+  useDocumentTitle('Bishal Biswas — Full-Stack MERN, Java & C Developer');
 
-  const { data: profile, isLoading: isProfileLoading } = useGetProfileQuery();
-  const { data: skillsData, isLoading: isSkillsLoading } = useGetSkillsQuery();
-  const { data: projectsData, isLoading: isProjectsLoading } = useGetProjectsQuery({
-    featured: true,
+  const { data: profile, isLoading: profileLoading } = useGetProfileQuery();
+  const { data: skillsData, isLoading: skillsLoading } = useGetSkillsQuery();
+  const shouldReduceMotion = useReducedMotion();
+
+  const heroRef = useRef(null);
+  const disciplinesRef = useRef(null);
+  const capabilitiesRef = useRef(null);
+  const approachRef = useRef(null);
+
+  // Continuous scroll-linked drivers with smooth spring inertia
+  const { scrollYProgress: rawHeroScroll } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
   });
+  const heroScroll = useSpring(rawHeroScroll, APPLE_SPRING_SHOWCASE);
+  const heroLeftY = useTransform(
+    heroScroll,
+    [0, 1],
+    shouldReduceMotion ? [0, 0] : [0, -34]
+  );
+  const heroLeftScale = useTransform(
+    heroScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [1, 0.965]
+  );
+  const heroLeftOpacity = useTransform(
+    heroScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [1, 0.35]
+  );
+  const heroOrb1Y = useTransform(
+    heroScroll,
+    [0, 1],
+    shouldReduceMotion ? [0, 0] : [0, -70]
+  );
+  const heroOrb2Y = useTransform(
+    heroScroll,
+    [0, 1],
+    shouldReduceMotion ? [0, 0] : [0, 55]
+  );
 
-  const rawProjects = projectsData || [];
-  const sortedProjects = [...rawProjects].sort((a, b) => {
-    const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-    const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-    return timeB - timeA;
+  const { scrollYProgress: rawDisciplinesScroll } = useScroll({
+    target: disciplinesRef,
+    offset: ['start end', 'start 0.72'],
   });
+  const disciplinesScroll = useSpring(rawDisciplinesScroll, APPLE_SPRING_SHOWCASE);
+  const disciplinesY = useTransform(
+    disciplinesScroll,
+    [0, 1],
+    shouldReduceMotion ? [0, 0] : [36, 0]
+  );
+  const disciplinesScale = useTransform(
+    disciplinesScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [0.95, 1]
+  );
+  const disciplinesOpacity = useTransform(
+    disciplinesScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [0.45, 1]
+  );
 
-  // Categorize dynamic skills into 4 Bento Boxes if available
-  const bentoSkills = React.useMemo(() => {
-    if (!skillsData || !Array.isArray(skillsData) || skillsData.length === 0) {
-      return fallbackBentoSkills;
-    }
+  const { scrollYProgress: rawCapabilitiesScroll } = useScroll({
+    target: capabilitiesRef,
+    offset: ['start end', 'start 0.68'],
+  });
+  const capabilitiesScroll = useSpring(rawCapabilitiesScroll, APPLE_SPRING_SHOWCASE);
+  const capabilitiesGridY = useTransform(
+    capabilitiesScroll,
+    [0, 1],
+    shouldReduceMotion ? [0, 0] : [44, 0]
+  );
+  const capabilitiesGridScale = useTransform(
+    capabilitiesScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [0.95, 1]
+  );
 
-    const categories = {
-      frontend: [],
-      backend: [],
-      database: [],
-      systems: [],
-    };
+  const { scrollYProgress: rawApproachScroll } = useScroll({
+    target: approachRef,
+    offset: ['start end', 'start 0.72'],
+  });
+  const approachScroll = useSpring(rawApproachScroll, APPLE_SPRING_SHOWCASE);
+  const approachY = useTransform(
+    approachScroll,
+    [0, 1],
+    shouldReduceMotion ? [0, 0] : [44, 0]
+  );
+  const approachScale = useTransform(
+    approachScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [0.95, 1]
+  );
+  const approachOpacity = useTransform(
+    approachScroll,
+    [0, 1],
+    shouldReduceMotion ? [1, 1] : [0.4, 1]
+  );
 
-    skillsData.forEach((skill) => {
-      const cat = (skill.category || '').toLowerCase();
-      const name = (skill.name || '').toLowerCase();
+  const capabilityPanels = useMemo(
+    () => buildCapabilityPanels(skillsData),
+    [skillsData]
+  );
 
-      if (cat.includes('front') || name.includes('react') || name.includes('tailwind') || name.includes('redux')) {
-        categories.frontend.push(skill);
-      } else if (cat.includes('back') || name.includes('node') || name.includes('express')) {
-        categories.backend.push(skill);
-      } else if (cat.includes('data') || name.includes('mongo') || name.includes('sql')) {
-        categories.database.push(skill);
-      } else {
-        categories.systems.push(skill);
-      }
-    });
-
-    // If any category is empty from DB, populate fallback items
-    if (categories.frontend.length === 0) categories.frontend = fallbackBentoSkills.frontend;
-    if (categories.backend.length === 0) categories.backend = fallbackBentoSkills.backend;
-    if (categories.database.length === 0) categories.database = fallbackBentoSkills.database;
-    if (categories.systems.length === 0) categories.systems = fallbackBentoSkills.systems;
-
-    return categories;
-  }, [skillsData]);
-
-  const defaultHeroAvatar = '/ME.jpg';
-  const resumeUrl = profile?.resumeUrl || siteConfig.resumeUrl;
   const githubUrl = profile?.socialLinks?.github || siteConfig.socialLinks.github;
   const linkedinUrl = profile?.socialLinks?.linkedin || siteConfig.socialLinks.linkedin;
-  const email = profile?.socialLinks?.email || siteConfig.socialLinks.email;
+  const emailAddress =
+    profile?.socialLinks?.email || siteConfig.socialLinks.email || siteConfig.email;
+  const resumeUrl = profile?.resumeUrl || siteConfig.resumeUrl;
+  const portraitUrl = profile?.photoUrl || DEFAULT_PORTRAIT;
+  const portraitName = profile?.name || HERO_DEFAULT_COPY.portraitName;
 
   return (
-    <div className="pt-28 md:pt-32 scroll-mt-28 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24 md:space-y-32 pb-24">
-      {/* 1. ASYMMETRIC 12-COLUMN HERO SECTION */}
-      <section className="relative w-full" aria-label="Introduction and summary">
-        {isProfileLoading ? (
-          <HeroSkeleton />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-            {/* 7 Columns: Typography, Status Badge & CTAs */}
-            <div className="lg:col-span-7 space-y-7 text-center lg:text-left">
-              {/* Title & Headline Hierarchy */}
-              <div className="space-y-3">
-                <p className="text-xs sm:text-sm font-mono uppercase tracking-widest text-sky-600 font-semibold">
-                  Full-Stack Developer & Deployment Engineer
-                </p>
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-slate-900 leading-[1.08]">
-                  Bishal <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 via-sky-500 to-indigo-600">Biswas</span>
-                </h1>
-              </div>
+    <div className="w-full overflow-x-clip">
+      <SectionNavigator />
 
-              {/* Core Philosophy Paragraph */}
-              <p className="text-slate-600 text-base sm:text-lg max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                Full-Stack MERN Developer and Forward-Deployed Engineer architecting scalable applications with MongoDB, Express, React.js, Node.js, and Redux Toolkit, alongside hands-on experience deploying and integrating Large Language Models (LLMs).
-              </p>
+      {/* =========================================================
+          BAND 1 — HERO INTRO + 3D INTERACTIVE PORTRAIT (SOLID #FFFFFF)
+          ========================================================= */}
+      <section
+        id="hero"
+        ref={heroRef}
+        className="relative w-full bg-white overflow-x-clip"
+      >
+        {/* Parallax studio chromatic glow behind glass elements */}
+        <motion.div
+          aria-hidden="true"
+          style={{
+            y: heroOrb1Y,
+            background:
+              'radial-gradient(circle at 40% 45%, rgba(0, 113, 227, 0.06) 0%, rgba(56, 189, 248, 0.025) 45%, transparent 72%)',
+          }}
+          className="pointer-events-none absolute -top-24 -left-24 w-[540px] h-[420px] rounded-full opacity-85"
+        />
+        <motion.div
+          aria-hidden="true"
+          style={{
+            y: heroOrb2Y,
+            background:
+              'radial-gradient(circle at 50% 50%, rgba(88, 86, 214, 0.085) 0%, rgba(0, 113, 227, 0.045) 45%, transparent 72%)',
+          }}
+          className="pointer-events-none hidden lg:block absolute top-10 right-[6%] w-[460px] h-[460px] rounded-full"
+        />
 
-              {/* Action Buttons: 2 Clear CTAs */}
-              <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4">
-                <a
-                  href="#featured"
-                  className="px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm tracking-tight flex items-center gap-2 shadow-lg shadow-sky-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+        <div className="relative z-10 max-w-[1160px] mx-auto px-5 pt-[26px] md:pt-[52px] pb-12 md:pb-20">
+          {profileLoading ? (
+            <HeroSkeleton />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left Intro Column with continuous scroll depth */}
+              <motion.div
+                style={{
+                  y: heroLeftY,
+                  scale: heroLeftScale,
+                  opacity: heroLeftOpacity,
+                }}
+                variants={staggerGrid(0.06, 0.02)}
+                initial="hidden"
+                animate="visible"
+                className="lg:col-span-7 min-w-0 will-change-transform"
+              >
+                {/* Glossy Frosted Eyebrow Pill */}
+                <motion.div
+                  variants={heroMaskReveal(0)}
+                  className="inline-flex items-center apple-glossy-pill-light px-3.5 py-1.5 rounded-full font-sans text-[11.5px] md:text-[12.5px] font-medium tracking-[-0.005em] text-[#424245] leading-snug"
                 >
-                  <span>View Featured Work</span>
-                  <ArrowRight size={16} />
-                </a>
+                  <span className="hidden md:inline">{HERO_DEFAULT_COPY.desktopEyebrow}</span>
+                  <span className="md:hidden">{HERO_DEFAULT_COPY.mobileEyebrow}</span>
+                </motion.div>
 
-                {resumeUrl && (
+                {/* Optical Display Headline */}
+                <motion.h1
+                  variants={heroMaskReveal(0.06)}
+                  className="font-display mt-4 md:mt-5 text-[32px] sm:text-[42px] lg:text-[50px] font-extrabold tracking-[-0.038em] leading-[1.09] md:leading-[1.06] text-[#1D1D1F] max-w-[665px] text-balance"
+                >
+                  <span className="hidden md:inline">
+                    Full-stack &amp; app developer{' '}
+                    <span className="bg-gradient-to-r from-[#1D1D1F] via-[#0055B8] to-[#4338CA] bg-clip-text text-transparent">
+                      building MERN, Java, and C systems.
+                    </span>
+                  </span>
+                  <span className="md:hidden">
+                    Full-stack &amp; app developer{' '}
+                    <span className="bg-gradient-to-r from-[#1D1D1F] via-[#0055B8] to-[#4338CA] bg-clip-text text-transparent">
+                      building MERN, Java &amp; C systems.
+                    </span>
+                  </span>
+                </motion.h1>
+
+                {/* Calibrated Lead Copy */}
+                <motion.p
+                  variants={heroMaskReveal(0.12)}
+                  className="mt-4 md:mt-5 text-[15px] md:text-[17.5px] font-normal leading-[1.64] tracking-[-0.008em] text-[#424245] max-w-[58ch]"
+                >
+                  <span className="hidden md:inline">
+                    <strong className="font-semibold text-[#1D1D1F]">
+                      {HERO_DEFAULT_COPY.desktopBioLead}
+                    </strong>
+                    {HERO_DEFAULT_COPY.desktopBioBody}
+                  </span>
+                  <span className="md:hidden">
+                    <strong className="font-semibold text-[#1D1D1F]">
+                      {HERO_DEFAULT_COPY.mobileBioLead}
+                    </strong>
+                    {HERO_DEFAULT_COPY.mobileBioBody}
+                  </span>
+                </motion.p>
+
+                {/* Glossy Apple Tactile Pill CTAs */}
+                <motion.div
+                  variants={heroMaskReveal(0.18)}
+                  className="mt-6 md:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-[10px] md:gap-[12px]"
+                >
+                  <MotionLink
+                    to="/projects"
+                    whileHover={{ scale: 1.022 }}
+                    whileTap={{ scale: 0.965 }}
+                    transition={APPLE_SPRING_SNAPPY}
+                    className="group relative overflow-hidden h-[45px] md:h-[48px] sm:min-w-[186px] px-6 rounded-full apple-glossy-pill-dark text-white text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center gap-2 transition-transform whitespace-nowrap"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 -translate-x-[180%] group-hover:translate-x-[260%] transition-transform duration-700"
+                    />
+                    <span className="relative z-10">Explore projects</span>
+                    <span
+                      aria-hidden="true"
+                      className="relative z-10 inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+                    >
+                      →
+                    </span>
+                  </MotionLink>
+
+                  {resumeUrl ? (
+                    <motion.a
+                      href={resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      whileHover={{ scale: 1.022 }}
+                      whileTap={{ scale: 0.965 }}
+                      transition={APPLE_SPRING_SNAPPY}
+                      className="h-[45px] md:h-[48px] sm:min-w-[150px] px-6 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center transition-all whitespace-nowrap"
+                    >
+                      Download CV
+                    </motion.a>
+                  ) : (
+                    <MotionLink
+                      to="/contact"
+                      whileHover={{ scale: 1.022 }}
+                      whileTap={{ scale: 0.965 }}
+                      transition={APPLE_SPRING_SNAPPY}
+                      className="h-[45px] md:h-[48px] sm:min-w-[150px] px-6 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center transition-all whitespace-nowrap"
+                    >
+                      Contact Me
+                    </MotionLink>
+                  )}
+                </motion.div>
+
+                {/* Inline Social Links + Smooth Scroll Down Trigger */}
+                <motion.div
+                  variants={heroMaskReveal(0.24)}
+                  className="mt-6 md:mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] md:text-[13.5px]"
+                >
                   <a
-                    href={resumeUrl}
+                    href={githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+                    className="font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
                   >
-                    <Download size={16} />
-                    <span>Download CV</span>
+                    GitHub ↗
                   </a>
-                )}
-              </div>
+                  <span className="text-[#86868B]" aria-hidden="true">
+                    ·
+                  </span>
+                  <a
+                    href={linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
+                  >
+                    LinkedIn ↗
+                  </a>
+                  <span className="text-[#86868B]" aria-hidden="true">
+                    ·
+                  </span>
+                  <a
+                    href={`mailto:${emailAddress}`}
+                    className="hidden md:inline font-mono text-[12.5px] text-[#6E6E73] hover:text-[#0066CC] transition-colors break-all"
+                  >
+                    {emailAddress}
+                  </a>
+                  <a
+                    href={`mailto:${emailAddress}`}
+                    className="md:hidden font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
+                  >
+                    Email ↗
+                  </a>
+                  <span className="hidden md:inline text-[#86868B]" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => smoothScrollTo('#disciplines', -86)}
+                    className="hidden md:inline-flex items-center gap-1 font-medium text-[#0066CC] hover:text-[#004999] transition-colors cursor-pointer"
+                  >
+                    <span>Explore stack</span>
+                    <motion.span
+                      animate={shouldReduceMotion ? undefined : { y: [0, 2.5, 0] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      aria-hidden="true"
+                    >
+                      ↓
+                    </motion.span>
+                  </button>
+                </motion.div>
+              </motion.div>
 
-              {/* Social Profiles Row */}
-              <div className="pt-2 flex items-center justify-center lg:justify-start gap-3 text-slate-600">
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs hover:text-sky-600 hover:border-sky-300 hover:bg-slate-50 transition-all focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
-                  aria-label="GitHub Profile"
-                  title="GitHub (Bishal136)"
-                >
-                  <GithubIcon size={18} />
-                </a>
-                <a
-                  href={linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs hover:text-sky-600 hover:border-sky-300 hover:bg-slate-50 transition-all focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
-                  aria-label="LinkedIn Profile"
-                  title="LinkedIn"
-                >
-                  <LinkedinIcon size={18} />
-                </a>
-                <a
-                  href={`mailto:${email}`}
-                  className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs hover:text-sky-600 hover:border-sky-300 hover:bg-slate-50 transition-all focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
-                  aria-label="Direct Email"
-                  title="Send Email"
-                >
-                  <Mail size={18} />
-                </a>
+              {/* Right Interactive 3D Tilt Glossy Portrait */}
+              <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
+                <InteractivePortrait
+                  portraitUrl={portraitUrl}
+                  defaultPortrait={DEFAULT_PORTRAIT}
+                  portraitName={portraitName}
+                  portraitStack={HERO_DEFAULT_COPY.portraitStack}
+                  heroScrollProgress={heroScroll}
+                />
               </div>
             </div>
+          )}
+        </div>
+      </section>
 
-            {/* 5 Columns: Sleek Framed Developer Card */}
-            <div className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-sm sm:max-w-md">
-                {/* Framed Card Container */}
-                <div className="relative rounded-3xl p-2 bg-white border border-slate-200 shadow-xl">
-                  {/* Portrait Container */}
-                  <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-100">
-                    <img
-                      src={profile?.photoUrl || defaultHeroAvatar}
-                      alt={profile?.name || 'Bishal Biswas'}
-                      className="w-full h-full object-cover object-center filter grayscale-[10%] hover:grayscale-0 transition-all duration-700"
+      {/* =========================================================
+          BAND 2 — CORE ENGINEERING DISCIPLINES (SOLID #F5F5F7)
+          ========================================================= */}
+      <section
+        id="disciplines"
+        ref={disciplinesRef}
+        aria-label="Core engineering disciplines"
+        className="w-full bg-[#F5F5F7] border-y border-black/[0.05] py-11 md:py-16"
+      >
+        <motion.div
+          style={{
+            y: disciplinesY,
+            scale: disciplinesScale,
+            opacity: disciplinesOpacity,
+          }}
+          className="max-w-[1160px] mx-auto px-5 will-change-transform"
+        >
+          {/* Desktop 4-Column 3D Glossy Cards with smooth section jump */}
+          <motion.div
+            variants={staggerGrid(0.08, 0.03)}
+            initial="hidden"
+            whileInView="visible"
+            viewport={APPLE_VIEWPORT}
+            style={{ perspective: 1100 }}
+            className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4"
+          >
+            {CORE_DISCIPLINES.map((item) => {
+              const accent = DISCIPLINE_ACCENTS[item.num] || DISCIPLINE_ACCENTS['01'];
+              const targetPanel = DISCIPLINE_TARGET_PANELS[item.num] || '#capabilities';
+              return (
+                <motion.button
+                  key={item.num}
+                  type="button"
+                  onClick={() => smoothScrollTo(targetPanel, -94)}
+                  variants={cardDepthReveal(0)}
+                  whileHover={{ y: -6, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={APPLE_SPRING_SNAPPY}
+                  className="group text-left cursor-pointer apple-glossy-card apple-glossy-card-hover rounded-[20px] p-5 min-h-[146px] flex flex-col justify-between transition-shadow duration-200 will-change-transform"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <span
+                      className={`font-mono text-[11px] font-semibold tabular-nums border px-2.5 py-0.5 rounded-full leading-tight ${accent.badge}`}
+                    >
+                      {item.num}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`h-[3px] w-9 group-hover:w-12 rounded-full bg-gradient-to-r transition-all duration-300 ${accent.bar}`}
                     />
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
+                  <div className="mt-3.5">
+                    <h2 className="font-display text-[15.5px] font-bold tracking-[-0.018em] text-[#1D1D1F] leading-[1.25] flex items-center justify-between gap-2">
+                      <span>{item.title}</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[12px] text-[#0066CC] opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+                      >
+                        ↓
+                      </span>
+                    </h2>
+                    <p className="text-[13px] text-[#515154] leading-[1.52] mt-1.5">
+                      {item.description}
+                    </p>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </motion.div>
 
-      {/* 2. SKILLS & EXPERTISE: 4-CARD BENTO GRID WITHOUT SUBJECTIVE PERCENTAGES */}
-      <section className="space-y-8" aria-label="Technical skills and expertise">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-sky-600">
-            <Zap size={14} />
-            <span>Technical Capabilities</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Skills & Architectural Proficiency
-          </h2>
-          <p className="text-slate-600 text-sm sm:text-base max-w-2xl">
-            Categorized by engineering tier (Core, Production, Familiar) across the entire stack. Click on any skill to inspect related projects.
-          </p>
-        </div>
-
-        {isSkillsLoading ? (
-          <SkillsBentoSkeleton />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Bento Card 1: Frontend Architecture */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 space-y-5 shadow-xs hover:shadow-md hover:border-sky-300 transition-all">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
-                  <Layers size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight">Frontend Architecture</h3>
-                  <p className="text-xs text-slate-500">Reactive component lifecycle, optimistic UI & design systems</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {bentoSkills.frontend.map((skill) => (
-                  <SkillCard key={skill._id} skill={skill} />
-                ))}
-              </div>
-            </div>
-
-            {/* Bento Card 2: Backend & APIs */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 space-y-5 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                  <Terminal size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight">Backend & APIs</h3>
-                  <p className="text-xs text-slate-500">RESTful design, authentication hardening & middleware pipelines</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {bentoSkills.backend.map((skill) => (
-                  <SkillCard key={skill._id} skill={skill} />
-                ))}
-              </div>
-            </div>
-
-            {/* Bento Card 3: Databases & State */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 space-y-5 shadow-xs hover:shadow-md hover:border-indigo-300 transition-all">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                  <Database size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight">Databases & State</h3>
-                  <p className="text-xs text-slate-500">Document indexing, relational integrity & cache invalidation</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {bentoSkills.database.map((skill) => (
-                  <SkillCard key={skill._id} skill={skill} />
-                ))}
-              </div>
-            </div>
-
-            {/* Bento Card 4: Systems & Tooling */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 space-y-5 shadow-xs hover:shadow-md hover:border-purple-300 transition-all">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
-                  <Cpu size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight">Systems & Tooling</h3>
-                  <p className="text-xs text-slate-500">Low-level memory management, Linux systems & build workflows</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {bentoSkills.systems.map((skill) => (
-                  <SkillCard key={skill._id} skill={skill} />
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* 3. FEATURED PROJECTS CASE STUDY SECTION */}
-      <section id="featured" className="space-y-8 scroll-mt-28" aria-label="Featured case studies">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-sky-600">
-              <Layers size={14} />
-              <span>Selected Work</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Featured Case Studies
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base max-w-xl">
-              Deep-dive engineering projects demonstrating end-to-end full-stack development, control panel dashboards, and systems logic.
-            </p>
-          </div>
-
-          <Link
-            to="/projects"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 shadow-xs text-xs font-semibold transition-all group shrink-0 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+          {/* Mobile 2x2 Glossy Discipline Cards */}
+          <motion.div
+            variants={staggerGrid(0.06, 0.02)}
+            initial="hidden"
+            whileInView="visible"
+            viewport={APPLE_VIEWPORT}
+            className="grid grid-cols-2 gap-[10px] md:hidden"
           >
-            <span>Explore All Projects</span>
-            <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        {isProjectsLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {sortedProjects.slice(0, 4).map((project) => (
-              <ProjectCard key={project._id} project={project} />
-            ))}
-          </div>
-        )}
+            {CORE_DISCIPLINES.map((item) => {
+              const accent = DISCIPLINE_ACCENTS[item.num] || DISCIPLINE_ACCENTS['01'];
+              const targetPanel = DISCIPLINE_TARGET_PANELS[item.num] || '#capabilities';
+              return (
+                <motion.button
+                  key={item.num}
+                  type="button"
+                  onClick={() => smoothScrollTo(targetPanel, -86)}
+                  variants={cardDepthReveal(0)}
+                  whileTap={{ scale: 0.96 }}
+                  className="text-left apple-glossy-card rounded-[16px] p-[13px] min-h-[104px] flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <span
+                      className={`font-mono text-[10px] font-semibold tabular-nums border px-2 py-0.5 rounded-full leading-none ${accent.badge}`}
+                    >
+                      {item.num}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`h-[2.5px] w-6 rounded-full bg-gradient-to-r ${accent.bar}`}
+                    />
+                  </div>
+                  <div className="mt-2.5">
+                    <h2 className="font-display text-[13.5px] font-bold tracking-[-0.015em] text-[#1D1D1F] leading-[1.2]">
+                      {item.mobileTitle}
+                    </h2>
+                    <p className="text-[11.5px] text-[#515154] leading-[1.38] mt-1">
+                      {item.mobileDescription}
+                    </p>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </motion.div>
+        </motion.div>
       </section>
 
-      {/* 4. CONNECT & COLLABORATE CTA */}
-      <section className="w-full" aria-label="Call to action">
-        <div className="bg-gradient-to-br from-slate-50 via-white to-sky-50/50 border border-slate-200 rounded-3xl p-8 sm:p-12 text-center relative overflow-hidden shadow-md">
-          <div className="max-w-xl mx-auto space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Have an Engineering Role or Challenge?
+      {/* =========================================================
+          BAND 3 — TECHNICAL SKILLS MATRIX (SOLID #FFFFFF)
+          ========================================================= */}
+      <section
+        id="capabilities"
+        ref={capabilitiesRef}
+        aria-labelledby="skills-matrix-heading"
+        className="w-full bg-white py-14 md:py-20"
+      >
+        <div className="max-w-[1160px] mx-auto px-5">
+          <motion.div
+            variants={heroMaskReveal(0)}
+            initial="hidden"
+            whileInView="visible"
+            viewport={APPLE_VIEWPORT}
+          >
+            <span className="font-sans text-[11px] md:text-[12px] font-semibold tracking-[0.14em] uppercase text-[#0066CC] block">
+              {SKILLS_SECTION_COPY.eyebrow}
+            </span>
+            <h2
+              id="skills-matrix-heading"
+              className="font-display text-[26px] sm:text-[32px] md:text-[38px] font-bold tracking-[-0.032em] text-[#1D1D1F] mt-2 leading-[1.12]"
+            >
+              {SKILLS_SECTION_COPY.title}
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              I am open to full-time developer positions, high-impact consulting, or systems-level collaboration. Let's discuss how I can add immediate value to your engineering team.
+            <p className="text-[14.5px] md:text-[16px] text-[#6E6E73] tracking-[-0.005em] mt-2 leading-[1.55] max-w-[62ch]">
+              <span className="hidden md:inline">{SKILLS_SECTION_COPY.desktopSubtitle}</span>
+              <span className="md:hidden">{SKILLS_SECTION_COPY.mobileSubtitle}</span>
             </p>
-            <div className="pt-3 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                to="/contact"
-                className="px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-lg shadow-sky-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+          </motion.div>
+
+          <motion.div
+            style={{ y: capabilitiesGridY, scale: capabilitiesGridScale }}
+            className="mt-8 md:mt-10 will-change-transform"
+          >
+            {skillsLoading ? (
+              <SkillsBentoSkeleton />
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-[24px]">
+                {capabilityPanels.map((panel, index) => {
+                  const slideDirection = index % 2 === 0 ? -1 : 1;
+
+                  return (
+                    <motion.div
+                      id={`panel-${panel.key}`}
+                      key={panel.key}
+                      variants={bentoSlideReveal(slideDirection, index * 0.06)}
+                      initial="hidden"
+                      whileInView="visible"
+                      viewport={APPLE_VIEWPORT}
+                      whileHover={{ y: -2 }}
+                      transition={APPLE_SPRING}
+                      className="bg-[#F5F5F7] border border-black/[0.05] rounded-[20px] md:rounded-[24px] p-[16px] md:p-[24px] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1px_3px_rgba(15,23,42,0.03)] flex flex-col will-change-transform"
+                    >
+                      {/* Bento Panel Header */}
+                      <div className="pb-3.5 md:pb-4 border-b border-black/[0.06] flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className="w-[34px] h-[34px] md:w-[40px] md:h-[40px] rounded-[10px] md:rounded-[11px] bg-white border border-black/[0.06] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0">
+                            <span className="hidden md:inline-flex">
+                              {getCategoryIcon(panel.iconKey, 18)}
+                            </span>
+                            <span className="inline-flex md:hidden">
+                              {getCategoryIcon(panel.iconKey, 15)}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="font-display text-[15px] md:text-[17px] font-bold tracking-[-0.02em] text-[#1D1D1F] leading-[1.25]">
+                              <span className="hidden md:inline">{panel.title}</span>
+                              <span className="md:hidden">{panel.mobileTitle}</span>
+                            </h3>
+                            <p className="hidden md:block text-[12.5px] text-[#6E6E73] leading-[1.45] mt-0.5">
+                              {panel.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="hidden md:inline font-mono text-[11px] font-medium tabular-nums text-[#86868B] pt-0.5 shrink-0">
+                          {panel.countLabel}
+                        </span>
+                      </div>
+
+                      {/* Waterfall Staggered Skill Tiles */}
+                      <motion.div
+                        variants={staggerGrid(0.04, 0.08 + index * 0.04)}
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={APPLE_VIEWPORT}
+                        className="mt-3.5 md:mt-4 grid grid-cols-2 gap-[10px] md:gap-[12px]"
+                      >
+                        {panel.skills.map((skill) => (
+                          <SkillCard
+                            key={skill._id || skill.name}
+                            skill={skill}
+                            variants={skillTileVariants}
+                          />
+                        ))}
+                      </motion.div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* =========================================================
+          BAND 4 — ABOUT & ENGINEERING APPROACH (SOLID #F5F5F7)
+          ========================================================= */}
+      <section
+        id="approach"
+        ref={approachRef}
+        aria-labelledby="engineering-approach-heading"
+        className="w-full bg-[#F5F5F7] border-t border-black/[0.05] py-14 md:py-20"
+      >
+        <motion.div
+          style={{
+            y: approachY,
+            scale: approachScale,
+            opacity: approachOpacity,
+          }}
+          className="max-w-[1160px] mx-auto px-5 will-change-transform"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-start">
+            {/* Left Aside Column */}
+            <motion.div
+              variants={heroMaskReveal(0)}
+              initial="hidden"
+              whileInView="visible"
+              viewport={APPLE_VIEWPORT}
+              className="md:col-span-4 max-w-[270px]"
+            >
+              <span className="font-sans text-[11px] md:text-[12px] font-semibold tracking-[0.14em] uppercase text-[#0066CC] block">
+                {ABOUT_SECTION_COPY.eyebrow}
+              </span>
+              <h2
+                id="engineering-approach-heading"
+                className="font-display text-[24px] md:text-[30px] font-bold tracking-[-0.028em] text-[#1D1D1F] mt-2 leading-[1.15]"
               >
-                Send Direct Message
-              </Link>
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 font-semibold text-sm transition-all hover:scale-[1.02] shadow-xs focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+                {ABOUT_SECTION_COPY.title}
+              </h2>
+              <p className="hidden md:block text-[14.5px] text-[#6E6E73] leading-[1.6] mt-2.5">
+                {ABOUT_SECTION_COPY.asideSubtitle}
+              </p>
+            </motion.div>
+
+            {/* Right Narrative + Weighted 3D Pillar Cards */}
+            <div className="md:col-span-8 min-w-0">
+              <motion.div
+                variants={heroMaskReveal(0.06)}
+                initial="hidden"
+                whileInView="visible"
+                viewport={APPLE_VIEWPORT}
               >
-                Browse GitHub (Bishal136)
-              </a>
+                <p className="hidden md:block text-[17px] md:text-[18px] text-[#3A3A3C] tracking-[-0.008em] leading-[1.68] max-w-[62ch]">
+                  {ABOUT_SECTION_COPY.desktopNarrative}
+                </p>
+
+                <p className="md:hidden text-[14px] text-[#3A3A3C] leading-[1.65]">
+                  {ABOUT_SECTION_COPY.mobileNarrative}
+                </p>
+              </motion.div>
+
+              {/* Desktop 3 Glossy Pillar Cards */}
+              <motion.div
+                variants={staggerGrid(0.08, 0.06)}
+                initial="hidden"
+                whileInView="visible"
+                viewport={APPLE_VIEWPORT}
+                style={{ perspective: 1100 }}
+                className="hidden md:grid md:grid-cols-3 gap-4 mt-8"
+              >
+                {ENGINEERING_PILLARS.map((pillar) => {
+                  const accent =
+                    PILLAR_ACCENTS[pillar.num] || PILLAR_ACCENTS['01'];
+                  return (
+                    <motion.div
+                      key={pillar.num}
+                      variants={cardDepthReveal(0)}
+                      whileHover={{ y: -6, scale: 1.02 }}
+                      transition={APPLE_SPRING_SNAPPY}
+                      className="group apple-glossy-card apple-glossy-card-hover rounded-[20px] p-5.5 transition-shadow duration-200 will-change-transform"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`font-mono text-[11px] font-semibold tabular-nums border px-2.5 py-0.5 rounded-full leading-tight ${accent.badge}`}
+                        >
+                          {pillar.num}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`h-[3px] w-7 rounded-full bg-gradient-to-r opacity-80 group-hover:w-11 group-hover:opacity-100 transition-all duration-300 ${accent.bar}`}
+                        />
+                      </div>
+                      <h3 className="font-display text-[15.5px] font-bold tracking-[-0.018em] text-[#1D1D1F] mt-3.5 leading-[1.28]">
+                        {pillar.title}
+                      </h3>
+                      <p className="text-[13.5px] text-[#515154] leading-[1.58] mt-2">
+                        {pillar.description}
+                      </p>
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+
+              {/* Mobile Glossy Quote Card */}
+              <motion.blockquote
+                variants={cardDepthReveal(0.08)}
+                initial="hidden"
+                whileInView="visible"
+                viewport={APPLE_VIEWPORT}
+                className="md:hidden mt-5 relative apple-glossy-card rounded-[16px] pl-4 pr-3.5 py-4 overflow-hidden"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#0071E3] to-[#5856D6]"
+                />
+                <p className="text-[13px] text-[#3A3A3C] leading-[1.58]">
+                  {ABOUT_SECTION_COPY.mobileQuote}
+                </p>
+                <footer className="font-sans text-[11.5px] font-medium text-[#6E6E73] mt-2.5">
+                  {ABOUT_SECTION_COPY.mobileQuoteAuthor}
+                </footer>
+              </motion.blockquote>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
     </div>
   );

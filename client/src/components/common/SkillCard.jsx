@@ -1,62 +1,72 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
-import { getSkillIcon, getProficiencyTier } from '../../utils/skillIcons';
+import { getSkillKeycap } from '../../utils/skillIcons';
+import { APPLE_SPRING_SNAPPY } from '../../utils/appleMotion';
 
-/**
- * Tier styling classes
- */
-const tierStyles = {
-  Core: 'bg-emerald-50 text-emerald-700 border-emerald-200/90',
-  Production: 'bg-sky-50 text-sky-700 border-sky-200/90',
-  Familiar: 'bg-slate-100 text-slate-700 border-slate-200',
-};
+const MotionLink = motion.create(Link);
 
-export const SkillCard = ({ skill, showFilterLink = true }) => {
-  const { name, icon, proficiency = 80, category } = skill;
-  const tier = getProficiencyTier(proficiency);
+export const SkillCard = ({ skill, variants }) => {
+  const { name, mobileName, subtitle, icon, filterTag } = skill;
+
+  const keycap = getSkillKeycap(icon || name, 19);
+  const mobileKeycap = getSkillKeycap(icon || name, 15);
+  const targetTag = filterTag || name;
+  const sublabel = subtitle || skill.category || 'Engineering';
 
   return (
-    <div className="group relative bg-white hover:bg-slate-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all duration-300 flex items-center justify-between gap-3 shadow-xs hover:shadow-md">
-      {/* Icon + Label */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform text-slate-700">
-          {getSkillIcon(icon || name, 18)}
+    <MotionLink
+      to={`/projects?tag=${encodeURIComponent(targetTag)}`}
+      variants={variants}
+      whileHover={{ y: -2, scale: 1.01 }}
+      whileTap={{ scale: 0.97 }}
+      transition={APPLE_SPRING_SNAPPY}
+      className="group relative bg-white border border-black/[0.06] hover:border-black/[0.15] rounded-[13px] md:rounded-[14px] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-6px_rgba(15,23,42,0.10)] transition-all duration-200 block min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+      title={`Filter projects by ${name}`}
+      aria-label={`${name} — view related projects`}
+    >
+      {/* Desktop Clean Architectural Tile */}
+      <div className="hidden md:flex items-center gap-[12px] px-[14px] h-[68px]">
+        <div
+          className={`w-[38px] h-[38px] rounded-[10px] border shadow-[inset_0_1px_0_rgba(255,255,255,1),0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.04] ${keycap.boxClass}`}
+        >
+          {keycap.content}
         </div>
-        <div className="min-w-0">
-          <h4 className="font-semibold text-slate-900 text-sm tracking-tight truncate group-hover:text-sky-600 transition-colors">
+
+        <div className="flex-1 min-w-0">
+          <h4 className="font-display font-semibold text-[13.5px] md:text-[14px] text-[#1D1D1F] tracking-[-0.016em] leading-[1.2] truncate">
             {name}
           </h4>
-          {category && (
-            <span className="text-[11px] text-slate-500 block font-mono">
-              {category}
-            </span>
-          )}
+          <p className="text-[11.5px] font-normal text-[#6E6E73] tracking-[-0.004em] leading-[1.25] truncate mt-0.5">
+            {sublabel}
+          </p>
+        </div>
+
+        <ArrowUpRight
+          size={14}
+          aria-hidden="true"
+          className="text-[#0066CC] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150 shrink-0"
+        />
+      </div>
+
+      {/* Mobile Compact Tile */}
+      <div className="flex md:hidden items-center gap-[9px] px-[10px] h-[56px]">
+        <div
+          className={`w-[28px] h-[28px] rounded-[8px] border shadow-[inset_0_1px_0_rgba(255,255,255,1),0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0 ${mobileKeycap.boxClass}`}
+        >
+          {mobileKeycap.content}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h4 className="font-display font-semibold text-[12px] tracking-[-0.015em] text-[#1D1D1F] leading-[1.2] truncate">
+            {mobileName || name}
+          </h4>
+          <p className="font-sans text-[10px] font-normal text-[#6E6E73] leading-[1.2] truncate mt-[2px]">
+            {sublabel}
+          </p>
         </div>
       </div>
-
-      {/* Right: Tier Badge + Filter Link */}
-      <div className="flex items-center gap-2 shrink-0">
-        <span
-          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border ${
-            tierStyles[tier] || tierStyles.Production
-          }`}
-        >
-          {tier}
-        </span>
-
-        {showFilterLink && (
-          <Link
-            to={`/projects?tag=${encodeURIComponent(name)}`}
-            className="p-1 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-slate-100 transition-colors"
-            title={`View projects built with ${name}`}
-            aria-label={`View projects built with ${name}`}
-          >
-            <ArrowUpRight size={14} />
-          </Link>
-        )}
-      </div>
-    </div>
+    </MotionLink>
   );
 };
 

@@ -21,11 +21,11 @@ const profileSchema = new mongoose.Schema(
     },
     photoUrl: {
       type: String,
-      default: '/ME.jpg',
+      default: '/Facebook.jpeg',
     },
     aboutPhotoUrl: {
       type: String,
-      default: '/ME.jpg',
+      default: '/Facebook.jpeg',
     },
     aboutText: {
       type: String,
@@ -43,6 +43,10 @@ const profileSchema = new mongoose.Schema(
       linkedin: {
         type: String,
         default: 'https://linkedin.com',
+      },
+      facebook: {
+        type: String,
+        default: 'https://facebook.com/bishal',
       },
       email: {
         type: String,

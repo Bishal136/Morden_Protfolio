@@ -6,7 +6,8 @@ export const siteConfig = {
   location: 'Open to Remote / Global Work (UTC+6)',
   socialLinks: {
     github: 'https://github.com/Bishal136',
-    linkedin: 'https://linkedin.com/in/bishal',
+    linkedin: 'www.linkedin.com/in/rabbi-hasan-bishal-05590439b',
+    facebook: 'https://www.facebook.com/profile.php?id=61593909396439',
     email: 'bishalbiswas2027@gmail.com',
   },
   resumeUrl: 'https://example.com/resume.pdf',

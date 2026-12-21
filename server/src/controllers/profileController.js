@@ -17,12 +17,13 @@ const getProfile = async (req, res, next) => {
         tagline: 'Crafting Robust Web Solutions with Core Logic Passion',
         aboutText:
           'Passionate Full-Stack Developer with deep expertise in the MERN stack (MongoDB, Express.js, React, Node.js) and low-level systems programming in C. I build high-performance, scalable web applications and intuitive user interfaces backed by solid architectural principles.',
-        photoUrl: '/ME.jpg',
-        aboutPhotoUrl: '/ME.jpg',
+        photoUrl: '/Facebook.jpeg',
+        aboutPhotoUrl: '/Facebook.jpeg',
         resumeUrl: '',
         socialLinks: {
           github: 'https://github.com',
           linkedin: 'https://linkedin.com',
+          facebook: 'https://facebook.com/bishal',
           email: 'bishal@example.com',
         },
       });

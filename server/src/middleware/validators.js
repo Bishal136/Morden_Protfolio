@@ -56,6 +56,10 @@ const profileValidator = [
     .optional({ checkFalsy: true })
     .isURL()
     .withMessage('Valid LinkedIn URL required'),
+  body('socialLinks.facebook')
+    .optional({ checkFalsy: true })
+    .isURL()
+    .withMessage('Valid Facebook URL required'),
 ];
 
 /**

@@ -18,7 +18,7 @@ const adminSchema = new mongoose.Schema(
     },
     avatarUrl: {
       type: String,
-      default: '/ME.jpg',
+      default: '/Facebook.jpeg',
     },
     passwordHash: {
       type: String,

@@ -7,7 +7,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { selectIsAuthenticated } from '../../features/auth/authSlice';
-import { GithubIcon, LinkedinIcon } from '../../components/common/SocialIcons';
+import { GithubIcon, LinkedinIcon, FacebookIcon } from '../../components/common/SocialIcons';
 import {
   useGetProfileQuery,
   useUpdateProfileMutation,
@@ -33,6 +33,7 @@ export const ManageProfile = () => {
     socialLinks: {
       github: '',
       linkedin: '',
+      facebook: '',
       email: '',
     },
   });
@@ -52,6 +53,7 @@ export const ManageProfile = () => {
         socialLinks: {
           github: profile.socialLinks?.github || '',
           linkedin: profile.socialLinks?.linkedin || '',
+          facebook: profile.socialLinks?.facebook || '',
           email: profile.socialLinks?.email || '',
         },
       });
@@ -210,7 +212,7 @@ export const ManageProfile = () => {
               label="Hero Profile Photo"
               value={formData.photoUrl}
               onChange={(url) => setFormData({ ...formData, photoUrl: url })}
-              placeholderUrl="https://... or /ME.jpg"
+              placeholderUrl="https://... or /Facebook.jpeg"
               helpText="Upload a portrait photo or provide an image link."
             />
 
@@ -219,7 +221,7 @@ export const ManageProfile = () => {
               label="About Section Circular Photo"
               value={formData.aboutPhotoUrl}
               onChange={(url) => setFormData({ ...formData, aboutPhotoUrl: url })}
-              placeholderUrl="https://... or /ME.jpg"
+              placeholderUrl="https://... or /Facebook.jpeg"
               helpText="Upload a circular portrait or provide an image link."
             />
           </div>
@@ -245,7 +247,7 @@ export const ManageProfile = () => {
             Social Profiles & Contact Info
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
                 <GithubIcon size={14} /> GitHub Profile
@@ -267,6 +269,20 @@ export const ManageProfile = () => {
                 type="url"
                 name="social_linkedin"
                 value={formData.socialLinks.linkedin}
+                onChange={handleChange}
+                className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-100 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <FacebookIcon size={14} /> Facebook Profile
+              </label>
+              <input
+                type="url"
+                name="social_facebook"
+                placeholder="https://facebook.com/bishal"
+                value={formData.socialLinks.facebook}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-100 focus:outline-none focus:border-blue-500"
               />

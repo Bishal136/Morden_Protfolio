@@ -1,106 +1,138 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, ArrowRight, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ExternalLink, Sparkles } from 'lucide-react';
 import { GithubIcon } from './SocialIcons';
 import { normalizeTags } from '../../utils/tagNormalizer';
+import { getProjectDomainLabel } from '../../data/projectPresentation';
+import {
+  APPLE_SPRING_SNAPPY,
+  APPLE_VIEWPORT,
+  cardDepthReveal,
+} from '../../utils/appleMotion';
 
-export const ProjectCard = ({ project }) => {
+const MotionArticle = motion.create('article');
+
+export const ProjectCard = ({ project, index = 0 }) => {
   const {
     title,
     slug,
     shortDescription,
     coverImageUrl,
+    images = [],
     techStack = [],
     liveSiteUrl,
     githubRepoUrl,
+    role,
+    duration,
     isFeatured,
   } = project;
 
   const defaultImage =
     'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80';
-
+  const previewImage = coverImageUrl || images[0] || defaultImage;
+  const domainLabel = getProjectDomainLabel(project);
   const normalizedTechStack = normalizeTags(techStack);
 
   return (
-    <article className="group flex flex-col bg-white hover:bg-white border border-slate-200 hover:border-sky-300 rounded-3xl p-5 sm:p-6 transition-all duration-300 shadow-xs hover:shadow-xl hover:-translate-y-0.5 justify-between space-y-5">
-      {/* 16:10 Browser-Frame Image Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-slate-100 border border-slate-200 group-hover:border-sky-300/50 transition-colors">
-        {/* Mock Browser Header with Window Controls */}
-        <div className="absolute top-0 inset-x-0 h-7 bg-slate-100/90 backdrop-blur-md border-b border-slate-200 z-20 flex items-center px-3 justify-between">
-          <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-rose-400" />
-            <div className="w-2 h-2 rounded-full bg-amber-400" />
-            <div className="w-2 h-2 rounded-full bg-emerald-400" />
+    <MotionArticle
+      variants={cardDepthReveal(index * 0.06)}
+      initial="hidden"
+      whileInView="visible"
+      viewport={APPLE_VIEWPORT}
+      whileHover={{ y: -5, scale: 1.006 }}
+      transition={APPLE_SPRING_SNAPPY}
+      className="group apple-glossy-card apple-glossy-card-hover rounded-[20px] md:rounded-[22px] p-4 sm:p-5.5 flex flex-col justify-between space-y-4.5 transition-shadow duration-200 will-change-transform"
+    >
+      {/* Top 16:10 Browser-Chrome Preview Frame */}
+      <Link
+        to={`/projects/${slug}`}
+        className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] md:rounded-[15px] bg-[#F5F5F7] border border-black/[0.06] block focus-visible:ring-2 focus-visible:ring-[#0071E3] focus-visible:outline-none"
+        aria-label={`Inspect ${title} case study`}
+      >
+        {/* Frosted Window Controls Header */}
+        <div className="absolute top-0 inset-x-0 h-7 bg-white/88 backdrop-blur-md border-b border-black/[0.05] z-20 flex items-center px-3 justify-between gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="w-2 h-2 rounded-full bg-[#FF5F56]/90" />
+            <span className="w-2 h-2 rounded-full bg-[#FFBD2E]/90" />
+            <span className="w-2 h-2 rounded-full bg-[#27C93F]/90" />
           </div>
-          <span className="text-[10px] font-mono text-slate-500 truncate max-w-[160px]">
-            {slug}.dev
+          <span className="text-[10.5px] font-mono text-[#6E6E73] truncate max-w-[190px]">
+            {domainLabel || 'Case Study'}
           </span>
-          <div className="w-3" />
+          {isFeatured ? (
+            <span className="inline-flex items-center gap-1 bg-[#0071E3]/[0.10] border border-[#0071E3]/15 text-[#0066CC] text-[9.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 leading-none">
+              <Sparkles size={9} />
+              Featured
+            </span>
+          ) : (
+            <div className="w-8 shrink-0" />
+          )}
         </div>
 
         <img
-          src={coverImageUrl || defaultImage}
+          src={previewImage}
           alt={`Screenshot preview of ${title}`}
-          className="w-full h-full object-cover object-top pt-7 group-hover:scale-105 transition-transform duration-500 ease-out"
+          className="w-full h-full object-cover object-top pt-7 transition-transform duration-500 ease-out group-hover:scale-[1.035]"
           loading="lazy"
         />
+      </Link>
 
-        {/* Featured Pill */}
-        {isFeatured && (
-          <div className="absolute top-9 left-3 z-10">
-            <span className="inline-flex items-center gap-1 bg-sky-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-md backdrop-blur-md">
-              <Sparkles size={11} className="fill-white" />
-              Featured
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Card Content & Metadata */}
-      <div className="space-y-4 flex-1 flex flex-col justify-between">
+      {/* Content & Metadata Stack */}
+      <div className="flex-1 flex flex-col justify-between space-y-4">
         <div className="space-y-2.5">
-          {/* Canonical Tech Stack Pills */}
-          <div className="flex flex-wrap gap-1.5">
-            {normalizedTechStack.slice(0, 4).map((tech, idx) => (
-              <span
-                key={idx}
-                className="px-2.5 py-0.5 bg-slate-100 border border-slate-200/80 text-sky-700 text-[11px] font-mono rounded-lg font-medium"
-              >
-                {tech}
-              </span>
-            ))}
-            {normalizedTechStack.length > 4 && (
-              <span className="px-2 py-0.5 bg-slate-50 text-slate-500 text-[11px] font-mono rounded-lg border border-slate-200/60">
-                +{normalizedTechStack.length - 4}
-              </span>
-            )}
+          {/* Role + Duration Meta Strip */}
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] font-medium text-[#6E6E73] truncate">
+              {role || 'Lead Full-Stack Developer'}
+              {duration ? `  ·  ${duration}` : ''}
+            </span>
           </div>
 
           {/* Project Title */}
-          <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight group-hover:text-sky-600 transition-colors">
+          <h3 className="font-display text-[19px] sm:text-[21px] font-bold tracking-[-0.022em] text-[#1D1D1F] leading-[1.24] group-hover:text-[#0066CC] transition-colors">
             <Link
               to={`/projects/${slug}`}
-              className="focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none rounded-lg"
+              className="focus-visible:outline-none rounded-md"
             >
               {title}
             </Link>
           </h3>
 
-          {/* Problem / Solution Summary */}
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
+          {/* Concise Description */}
+          <p className="text-[13.5px] text-[#515154] leading-[1.58] line-clamp-2">
             {shortDescription}
           </p>
+
+          {/* Canonical Tech Stack Pills */}
+          {normalizedTechStack.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {normalizedTechStack.slice(0, 4).map((tech) => (
+                <span
+                  key={tech}
+                  className="px-2.5 py-0.5 bg-[#F5F5F7] border border-black/[0.06] text-[#424245] text-[11px] font-medium rounded-full"
+                >
+                  {tech}
+                </span>
+              ))}
+              {normalizedTechStack.length > 4 && (
+                <span className="px-2.5 py-0.5 bg-[#F5F5F7] border border-black/[0.06] text-[#6E6E73] text-[11px] font-mono tabular-nums rounded-full">
+                  +{normalizedTechStack.length - 4}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Direct Action Links Row */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        {/* Bottom Hairline + Action CTAs */}
+        <div className="pt-3.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {liveSiteUrl && (
               <a
                 href={liveSiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-sky-300 text-slate-700 hover:text-slate-900 text-xs font-semibold flex items-center gap-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+                className="h-[36px] px-3.5 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[12px] font-medium inline-flex items-center gap-1.5 active:scale-[0.97] transition-all"
                 aria-label={`View live demo of ${title}`}
                 title="Live Demo"
               >
@@ -114,28 +146,37 @@ export const ProjectCard = ({ project }) => {
                 href={githubRepoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-sky-300 text-slate-600 hover:text-slate-900 transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+                className={`h-[36px] rounded-full apple-glossy-pill-light text-[#424245] hover:text-[#1D1D1F] text-[12px] font-medium inline-flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
+                  liveSiteUrl ? 'w-[36px]' : 'px-3.5'
+                }`}
                 aria-label={`View source code of ${title} on GitHub`}
-                title="Source Code"
+                title="GitHub Repo"
               >
                 <GithubIcon size={14} />
+                {!liveSiteUrl && <span>GitHub Repo</span>}
               </a>
             )}
           </div>
 
           <Link
             to={`/projects/${slug}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-700 transition-colors group/link focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none rounded-lg p-1"
+            className="group/cta relative overflow-hidden h-[36px] sm:h-[38px] px-4 rounded-full apple-glossy-pill-dark text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 active:scale-[0.97] transition-transform shrink-0"
           >
-            <span>Case Study</span>
-            <ArrowRight
-              size={13}
-              className="group-hover/link:translate-x-1 transition-transform"
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 -translate-x-[180%] group-hover/cta:translate-x-[260%] transition-transform duration-700"
             />
+            <span className="relative z-10">Case Study</span>
+            <span
+              aria-hidden="true"
+              className="relative z-10 inline-block transition-transform duration-200 group-hover/cta:translate-x-0.5"
+            >
+              →
+            </span>
           </Link>
         </div>
       </div>
-    </article>
+    </MotionArticle>
   );
 };
 

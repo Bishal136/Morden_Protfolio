@@ -72,7 +72,7 @@ const seedAdmin = async () => {
       admin = await Admin.create({
         email: normalizedEmail,
         passwordHash,
-        avatarUrl: '/ME.jpg',
+        avatarUrl: '/Facebook.jpeg',
         authProvider: 'local',
         failedLoginAttempts: 0,
         lockUntil: null,

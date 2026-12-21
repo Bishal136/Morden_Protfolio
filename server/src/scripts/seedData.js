@@ -44,8 +44,8 @@ const seedAll = async () => {
       name: 'Bishal Biswas',
       title: 'Full-Stack MERN & Systems (C) Developer',
       tagline: 'Architecting resilient full-stack web platforms and high-performance system applications.',
-      photoUrl: '/ME.jpg',
-      aboutPhotoUrl: '/ME.jpg',
+      photoUrl: '/Facebook.jpeg',
+      aboutPhotoUrl: '/Facebook.jpeg',
       aboutText:
         'I am a passionate Full-Stack Software Developer specializing in the modern MERN stack (MongoDB, Express.js, React.js 19, Node.js) and low-level systems programming in C. With a rigorous understanding of memory models, cache coherence, and asynchronous runtime mechanics, I bridge the gap between low-level performance and elegant, reactive user interfaces. Whether orchestrating complex Redux Toolkit state architectures, designing hardened RESTful APIs with defense-in-depth security, or optimizing memory pipelines in C, I build software designed for scale, resilience, and speed.',
       resumeUrl: 'https://example.com/resume.pdf',
