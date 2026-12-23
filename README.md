@@ -121,3 +121,6 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
    - **Manage Skills:** Full CRUD with live proficiency sliders and display order.
    - **Manage Profile:** Update bio, hero copy, avatars, and social links.
    - **Moderate Comments:** Approve, hide, or delete visitor comments.
+
+
+   //test
