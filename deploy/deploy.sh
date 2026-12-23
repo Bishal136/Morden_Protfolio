@@ -50,10 +50,7 @@ echo "[deploy] Building and restarting containers using server/.env..."
 docker compose --env-file "${ENV_FILE}" up -d --build --remove-orphans
 
 # Refresh Nginx rendered templates in case DOMAIN or routes changed
-if docker compose --env-file "${ENV_FILE}" ps --services --filter "status=running" | grep -qx "nginx"; then
-  docker compose --env-file "${ENV_FILE}" exec -T nginx /bin/sh /entrypoint.sh --render-only
-  docker compose --env-file "${ENV_FILE}" exec -T nginx nginx -s reload
-fi
+refresh_nginx_proxy "${ENV_FILE}"
 
 echo "[deploy] Pruning dangling Docker images..."
 docker image prune -f >/dev/null 2>&1 || true

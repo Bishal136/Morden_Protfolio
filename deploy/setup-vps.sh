@@ -108,6 +108,7 @@ chmod 644 "${CRON_FILE}"
 
 echo "[setup] Starting initial Docker Compose stack using server/.env..."
 docker compose --env-file "${ENV_FILE}" up -d --build
+refresh_nginx_proxy "${ENV_FILE}"
 
 echo ""
 echo "[setup] Complete!"

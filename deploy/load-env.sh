@@ -56,3 +56,12 @@ ensure_webhook_firewall_rule() {
     ufw allow from "${subnet}" to any port "${webhook_port}" proto tcp comment "Portfolio Docker->Webhook" >/dev/null 2>&1 || true
   done
 }
+
+# Re-render bind-mounted Nginx templates and reload safely even when the Nginx image wasn't rebuilt.
+refresh_nginx_proxy() {
+  local env_file="$1"
+  if docker compose --env-file "${env_file}" ps --services --filter "status=running" | grep -qx "nginx"; then
+    docker compose --env-file "${env_file}" exec -T nginx /bin/sh /entrypoint.sh --render-only
+    docker compose --env-file "${env_file}" exec -T nginx nginx -s reload
+  fi
+}
