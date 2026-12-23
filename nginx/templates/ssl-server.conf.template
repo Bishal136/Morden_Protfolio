@@ -1,0 +1,22 @@
+ssl_certificate ${SSL_CERT_FILE};
+ssl_certificate_key ${SSL_KEY_FILE};
+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_timeout 1d;
+ssl_session_cache shared:SSL:10m;
+ssl_session_tickets off;
+
+# Keep ACME challenges reachable over HTTPS too (needed when Cloudflare Always Use HTTPS is on)
+location /.well-known/acme-challenge/ {
+    root /var/www/certbot;
+}
+
+# Internal container health probe
+location = /healthz {
+    access_log off;
+    add_header Content-Type text/plain;
+    return 200 "ok\n";
+}
+
+include /etc/nginx/snippets/portfolio-locations.conf;

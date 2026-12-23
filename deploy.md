@@ -137,6 +137,10 @@ sudo ./deploy/setup-vps.sh
 
 আপনার ডোমেইনের DNS A Record VPS IP-তে সঠিকভাবে পয়েন্ট হয়ে গেলে (যাচাই করতে পারেন: `getent hosts yourdomain.com`), এই এক কমান্ডে SSL চালু করুন:
 
+> **টিপস (Cloudflare ব্যবহার করলে):**
+> - `./deploy/init-ssl.sh` চালানোর আগে Nginx পোর্ট `443`-এ একটি টেম্পোরারি ফলব্যাক সার্টিফিকেট দিয়ে লিসেন করে (যাতে **Error 521** না আসে)। Cloudflare **SSL/TLS $\rightarrow$ Overview**-এ প্রথমে **Full** রাখুন।
+> - নিচের `./deploy/init-ssl.sh` কমান্ডটি চালিয়ে আসল Let's Encrypt সার্টিফিকেট নেওয়ার পর Cloudflare SSL মোড **Full (Strict)**-এ রাখতে পারবেন (**Flexible** মোড কখনোই রাখবেন না, এতে রিডিরেক্ট লুপ হয়)।
+
 ```bash
 ./deploy/init-ssl.sh
 ```

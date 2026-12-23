@@ -6,26 +6,52 @@ WEBHOOK_PORT="${WEBHOOK_PORT:-9000}"
 UPLOAD_MAX_BODY_SIZE="${UPLOAD_MAX_BODY_SIZE:-150m}"
 export DOMAIN WEBHOOK_PORT UPLOAD_MAX_BODY_SIZE
 
-CERT_FILE="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
-KEY_FILE="/etc/letsencrypt/live/${DOMAIN}/privkey.pem"
+LE_CERT="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
+LE_KEY="/etc/letsencrypt/live/${DOMAIN}/privkey.pem"
+FALLBACK_DIR="/etc/nginx/ssl-fallback/${DOMAIN}"
+FALLBACK_CERT="${FALLBACK_DIR}/fullchain.pem"
+FALLBACK_KEY="${FALLBACK_DIR}/privkey.pem"
 
 mkdir -p /etc/nginx/snippets /etc/nginx/conf.d
 
-# Render shared reverse-proxy and static upload locations once
+# Render shared reverse-proxy and static upload locations
 envsubst '${WEBHOOK_PORT} ${UPLOAD_MAX_BODY_SIZE}' \
   < /etc/nginx/portfolio-templates/locations.conf.template \
   > /etc/nginx/snippets/portfolio-locations.conf
 
-if [ "${DOMAIN}" != "localhost" ] \
-  && [ "${DOMAIN}" != "yourdomain.com" ] \
-  && [ "${DOMAIN}" != "_" ] \
-  && [ -f "${CERT_FILE}" ] \
-  && [ -f "${KEY_FILE}" ]; then
-  TEMPLATE="/etc/nginx/portfolio-templates/https.conf.template"
-  echo "[nginx] TLS certificate found for ${DOMAIN}; activating HTTPS configuration."
-else
+if [ "${DOMAIN}" = "localhost" ] \
+  || [ "${DOMAIN}" = "yourdomain.com" ] \
+  || [ "${DOMAIN}" = "_" ] \
+  || [ -z "${DOMAIN}" ]; then
   TEMPLATE="/etc/nginx/portfolio-templates/http.conf.template"
-  echo "[nginx] Serving HTTP + ACME mode for ${DOMAIN} (run ./deploy/init-ssl.sh when DNS is ready)."
+  echo "[nginx] Serving HTTP-only mode for ${DOMAIN}."
+elif [ -f "${LE_CERT}" ] && [ -f "${LE_KEY}" ]; then
+  SSL_CERT_FILE="${LE_CERT}"
+  SSL_KEY_FILE="${LE_KEY}"
+  export SSL_CERT_FILE SSL_KEY_FILE
+  envsubst '${SSL_CERT_FILE} ${SSL_KEY_FILE}' \
+    < /etc/nginx/portfolio-templates/ssl-server.conf.template \
+    > /etc/nginx/snippets/ssl-server.conf
+  TEMPLATE="/etc/nginx/portfolio-templates/https.conf.template"
+  echo "[nginx] Let's Encrypt certificate found for ${DOMAIN}; activating HTTPS + HSTS mode."
+else
+  mkdir -p "${FALLBACK_DIR}"
+  if [ ! -f "${FALLBACK_CERT}" ] || [ ! -f "${FALLBACK_KEY}" ]; then
+    echo "[nginx] Generating temporary fallback TLS certificate for ${DOMAIN} on port 443..."
+    openssl req -x509 -nodes -newkey rsa:2048 -days 30 \
+      -keyout "${FALLBACK_KEY}" \
+      -out "${FALLBACK_CERT}" \
+      -subj "/CN=${DOMAIN}" \
+      -addext "subjectAltName=DNS:${DOMAIN},DNS:www.${DOMAIN}" >/dev/null 2>&1
+  fi
+  SSL_CERT_FILE="${FALLBACK_CERT}"
+  SSL_KEY_FILE="${FALLBACK_KEY}"
+  export SSL_CERT_FILE SSL_KEY_FILE
+  envsubst '${SSL_CERT_FILE} ${SSL_KEY_FILE}' \
+    < /etc/nginx/portfolio-templates/ssl-server.conf.template \
+    > /etc/nginx/snippets/ssl-server.conf
+  TEMPLATE="/etc/nginx/portfolio-templates/bootstrap-ssl.conf.template"
+  echo "[nginx] Serving HTTP (80) + fallback HTTPS (443) for ${DOMAIN} (run ./deploy/init-ssl.sh for trusted Let's Encrypt TLS)."
 fi
 
 envsubst '${DOMAIN} ${WEBHOOK_PORT} ${UPLOAD_MAX_BODY_SIZE}' \
