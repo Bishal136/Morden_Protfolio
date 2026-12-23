@@ -55,8 +55,15 @@ git clone https://github.com/Bishal136/Morden_Protfolio.git
 cd Morden_Protfolio
 ```
 
-এবার টেমপ্লেট থেকে মেইন এনভায়রনমেন্ট ফাইল `server/.env` তৈরি করুন (অথবা লোকাল `server/.env` নিরাপদভাবে ট্রান্সফার করুন):
+> **গুরুত্বপূর্ণ:** সিকিউরিটির কারণে `server/.env` ফাইলটি `.gitignore`-এ থাকায় `git clone` বা `git push` দিয়ে এটি VPS-এ যায় না। তাই লোকাল কম্পিউটার থেকে নিরাপদে `scp` করে পাঠান অথবা VPS-এ তৈরি করুন:
 
+**অপশন A — লোকাল পিসি থেকে সরাসরি আসল `server/.env` কপি করা (সবচেয়ে সহজ):**
+*(নিজের লোকাল প্রোজেক্ট ফোল্ডার থেকে চালান; `YOUR_VPS_IP`-এর জায়গায় VPS-এর IP দিন)*
+```bash
+scp server/.env root@YOUR_VPS_IP:/var/www/Mordern_Protfolio/server/.env
+```
+
+**অপশন B — VPS-এ নতুন করে তৈরি ও এডিট করা:**
 ```bash
 cp server/.env.example server/.env
 nano server/.env
