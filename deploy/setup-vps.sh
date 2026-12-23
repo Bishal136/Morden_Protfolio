@@ -29,13 +29,17 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 
-set -a
-# shellcheck source=/dev/null
-source "${ENV_FILE}"
-set +a
+# shellcheck source=deploy/load-env.sh
+source "${SCRIPT_DIR}/load-env.sh"
+load_env_file "${ENV_FILE}"
 
-if [[ "${MONGO_URI:-}" == *"<username>"* || -z "${MONGO_URI:-}" ]]; then
-  echo "[setup] Error: Replace placeholder MONGO_URI in server/.env with your MongoDB Atlas URI."
+if [[ -z "${MONGO_URI:-}" ]]; then
+  echo "[setup] Error: MONGO_URI is missing or empty in server/.env."
+  exit 1
+fi
+
+if [[ "${MONGO_URI}" == *"<username>"* || "${MONGO_URI}" == *"<password>"* || "${MONGO_URI}" == *"<cluster>"* ]]; then
+  echo "[setup] Error: Replace placeholder MONGO_URI in server/.env with your real MongoDB connection URI."
   exit 1
 fi
 

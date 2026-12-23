@@ -12,10 +12,9 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   exit 1
 fi
 
-set -a
-# shellcheck source=/dev/null
-source "${ENV_FILE}"
-set +a
+# shellcheck source=deploy/load-env.sh
+source "${SCRIPT_DIR}/load-env.sh"
+load_env_file "${ENV_FILE}"
 
 DOMAIN="${DOMAIN:-}"
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"

@@ -1,7 +1,10 @@
 const assert = require('node:assert');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const {
   parseEnvContent,
@@ -169,6 +172,32 @@ async function runTests() {
   assert.strictEqual(isAllowedSourceIp('10.0.0.5'), true);
   assert.strictEqual(isAllowedSourceIp('8.8.8.8'), false);
   assert.strictEqual(isAllowedSourceIp('172.32.0.1'), false);
+
+  // 3b. Bash deploy/load-env.sh regression guard (&, $, ?, quotes, CRLF in MONGO_URI)
+  const loadEnvScript = path.resolve(__dirname, '../../deploy/load-env.sh');
+  const tmpEnvPath = path.join(os.tmpdir(), `portfolio-env-test-${process.pid}.env`);
+  const expectedMongoUri =
+    'mongodb://apps_user:p@ss$123@db.example.com:27017/portfolio?authSource=admin&tls=true';
+  fs.writeFileSync(
+    tmpEnvPath,
+    `# test\r\nMONGO_URI=${expectedMongoUri}\r\nDOMAIN="example.com"\r\nEMPTY=\r\n`
+  );
+  try {
+    const out = execFileSync(
+      'bash',
+      [
+        '-c',
+        `set -euo pipefail; source "$1"; load_env_file "$2"; printf '%s|%s|%s' "$MONGO_URI" "$DOMAIN" "\${EMPTY:-none}"`,
+        '--',
+        loadEnvScript,
+        tmpEnvPath,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.strictEqual(out, `${expectedMongoUri}|example.com|none`);
+  } finally {
+    fs.unlinkSync(tmpEnvPath);
+  }
 
   // 4. GitHub Webhook HTTP Server & HMAC-SHA256 verification + coalesced deploy queue
   const secret = 'test_super_secret_webhook_token_123456';
