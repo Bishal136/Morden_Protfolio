@@ -1,0 +1,24 @@
+server {
+    listen 80 default_server;
+    server_name ${DOMAIN} www.${DOMAIN} _;
+
+    server_tokens off;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Internal container health probe
+    location = /healthz {
+        access_log off;
+        add_header Content-Type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Let's Encrypt ACME HTTP-01 challenge validation
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    include /etc/nginx/snippets/portfolio-locations.conf;
+}

@@ -8,7 +8,7 @@
     "dev": "nodemon server.js",
     "seed": "node src/scripts/seedData.js",
     "seed:admin": "node src/scripts/seedAdmin.js",
-    "test": "node test/tagNormalizer.test.js"
+    "test": "node test/tagNormalizer.test.js && node test/deployConfig.test.js"
   },
   "keywords": [],
   "type": "commonjs",

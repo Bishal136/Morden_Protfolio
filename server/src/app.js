@@ -18,6 +18,9 @@ const { UPLOADS_BASE_DIR, ensureUploadDirectories } = require('./services/upload
 
 const app = express();
 
+// Trust the first reverse proxy (Nginx) so req.ip, rate limiting, and X-Forwarded-Proto work accurately
+app.set('trust proxy', 1);
+
 // Security Middlewares - allow cross-origin resource policy for uploaded media
 app.use(
   helmet({
@@ -40,9 +43,27 @@ const envOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
   : [];
 
+const rawDomain = (process.env.DOMAIN || '')
+  .trim()
+  .replace(/^https?:\/\//i, '')
+  .replace(/\/+$/, '');
+
+const domainOrigins =
+  rawDomain && rawDomain !== '_'
+    ? [
+        `https://${rawDomain}`,
+        `http://${rawDomain}`,
+        ...(rawDomain !== 'localhost' && !rawDomain.startsWith('www.')
+          ? [`https://www.${rawDomain}`, `http://www.${rawDomain}`]
+          : []),
+      ]
+    : [];
+
 const allowedOrigins = Array.from(
-  new Set([...defaultOrigins, ...envOrigins])
-).map((origin) => origin.replace(/\/+$/, ''));
+  new Set([...defaultOrigins, ...envOrigins, ...domainOrigins])
+)
+  .filter(Boolean)
+  .map((origin) => origin.replace(/\/+$/, ''));
 
 app.use(
   cors({

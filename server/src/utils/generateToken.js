@@ -36,14 +36,59 @@ const generateRefreshToken = (adminId) => {
  * @param {object} res - Express response object
  * @param {string} refreshToken - JWT Refresh Token
  */
-const sendRefreshTokenCookie = (res, refreshToken) => {
-  const isProduction = process.env.NODE_ENV === 'production';
+/**
+ * Build proxy-aware cookie options for refresh tokens.
+ * Supports COOKIE_SECURE ('auto' | 'true' | 'false') and COOKIE_SAME_SITE ('lax' | 'strict' | 'none').
+ * @param {object} res - Express response object
+ * @param {object} [req] - Optional Express request object
+ * @returns {object} Cookie options without maxAge
+ */
+const getRefreshCookieOptions = (res, req) => {
+  const reqObj = req || res?.req;
+  const forwardedProto = String(reqObj?.headers?.['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const isHttpsRequest = Boolean(reqObj?.secure || forwardedProto === 'https');
 
-  res.cookie('refreshToken', refreshToken, {
+  const secureMode = (process.env.COOKIE_SECURE || 'auto').trim().toLowerCase();
+  let secure;
+  if (secureMode === 'true') {
+    secure = true;
+  } else if (secureMode === 'false') {
+    secure = false;
+  } else if (reqObj) {
+    secure = isHttpsRequest;
+  } else {
+    secure = process.env.NODE_ENV === 'production';
+  }
+
+  const requestedSameSite = (process.env.COOKIE_SAME_SITE || 'lax')
+    .trim()
+    .toLowerCase();
+  const sameSite = ['lax', 'strict', 'none'].includes(requestedSameSite)
+    ? requestedSameSite === 'none' && !secure
+      ? 'lax'
+      : requestedSameSite
+    : 'lax';
+
+  return {
     httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    secure,
+    sameSite,
     path: '/api/auth',
+  };
+};
+
+/**
+ * Send Refresh Token inside an HTTP-only cookie
+ * @param {object} res - Express response object
+ * @param {string} refreshToken - JWT refresh token
+ * @param {object} [req] - Optional Express request object
+ */
+const sendRefreshTokenCookie = (res, refreshToken, req) => {
+  res.cookie('refreshToken', refreshToken, {
+    ...getRefreshCookieOptions(res, req),
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
   });
 };
@@ -51,16 +96,10 @@ const sendRefreshTokenCookie = (res, refreshToken) => {
 /**
  * Clear Refresh Token Cookie
  * @param {object} res - Express response object
+ * @param {object} [req] - Optional Express request object
  */
-const clearRefreshTokenCookie = (res) => {
-  const isProduction = process.env.NODE_ENV === 'production';
-
-  res.clearCookie('refreshToken', {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    path: '/api/auth',
-  });
+const clearRefreshTokenCookie = (res, req) => {
+  res.clearCookie('refreshToken', getRefreshCookieOptions(res, req));
 };
 
 module.exports = {
