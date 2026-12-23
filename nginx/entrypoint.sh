@@ -4,7 +4,14 @@ set -eu
 DOMAIN="${DOMAIN:-localhost}"
 WEBHOOK_PORT="${WEBHOOK_PORT:-9000}"
 UPLOAD_MAX_BODY_SIZE="${UPLOAD_MAX_BODY_SIZE:-150m}"
-export DOMAIN WEBHOOK_PORT UPLOAD_MAX_BODY_SIZE
+WEBHOOK_HOST_IP="${WEBHOOK_HOST_IP:-}"
+if [ -z "${WEBHOOK_HOST_IP}" ]; then
+  WEBHOOK_HOST_IP="$(awk '$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $0 ~ /(^|[[:space:]])host\.docker\.internal([[:space:]]|$)/ {print $1; exit}' /etc/hosts 2>/dev/null || true)"
+fi
+if [ -z "${WEBHOOK_HOST_IP}" ]; then
+  WEBHOOK_HOST_IP="127.0.0.1"
+fi
+export DOMAIN WEBHOOK_PORT WEBHOOK_HOST_IP UPLOAD_MAX_BODY_SIZE
 
 LE_CERT="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
 LE_KEY="/etc/letsencrypt/live/${DOMAIN}/privkey.pem"
@@ -15,7 +22,7 @@ FALLBACK_KEY="${FALLBACK_DIR}/privkey.pem"
 mkdir -p /etc/nginx/snippets /etc/nginx/conf.d
 
 # Render shared reverse-proxy and static upload locations
-envsubst '${WEBHOOK_PORT} ${UPLOAD_MAX_BODY_SIZE}' \
+envsubst '${WEBHOOK_PORT} ${WEBHOOK_HOST_IP} ${UPLOAD_MAX_BODY_SIZE}' \
   < /etc/nginx/portfolio-templates/locations.conf.template \
   > /etc/nginx/snippets/portfolio-locations.conf
 

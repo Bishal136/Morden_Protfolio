@@ -169,9 +169,9 @@ function readRequestBody(req, maxBytes = MAX_BODY_BYTES) {
 function defaultTriggerDeploy(logPath) {
   return new Promise((resolve) => {
     const logStream = fs.createWriteStream(logPath, { flags: 'a' });
-    logStream.write(
-      `\n[${new Date().toISOString()}] Triggering deployment script...\n`
-    );
+    const startLine = `[${new Date().toISOString()}] Triggering deployment script...`;
+    console.log(`[webhook] ${startLine}`);
+    logStream.write(`\n${startLine}\n`);
 
     const child = spawn('/bin/bash', [DEPLOY_SCRIPT], {
       cwd: REPO_ROOT,
@@ -182,17 +182,17 @@ function defaultTriggerDeploy(logPath) {
     child.stderr.pipe(logStream, { end: false });
 
     child.on('close', (code) => {
-      logStream.write(
-        `[${new Date().toISOString()}] Deployment exited with code ${code}\n`
-      );
+      const doneLine = `[${new Date().toISOString()}] Deployment exited with code ${code}`;
+      console.log(`[webhook] ${doneLine}`);
+      logStream.write(`${doneLine}\n`);
       logStream.end();
       resolve(code === 0);
     });
 
     child.on('error', (err) => {
-      logStream.write(
-        `[${new Date().toISOString()}] Deployment spawn error: ${err.message}\n`
-      );
+      const errLine = `[${new Date().toISOString()}] Deployment spawn error: ${err.message}`;
+      console.error(`[webhook] ${errLine}`);
+      logStream.write(`${errLine}\n`);
       logStream.end();
       resolve(false);
     });
@@ -285,6 +285,7 @@ function createWebhookServer(options = {}) {
 
     const event = String(req.headers['x-github-event'] || '').toLowerCase();
     if (event === 'ping') {
+      console.log('[webhook] Valid ping event received.');
       return sendJson(res, 200, { ok: true, event: 'ping', message: 'pong' });
     }
 
@@ -313,6 +314,9 @@ function createWebhookServer(options = {}) {
     }
 
     const status = scheduleDeploy();
+    console.log(
+      `[webhook] Accepted push to ${deployBranch} (${payload.after || 'unknown'}), started=${status.started}, queued=${status.queued}`
+    );
     return sendJson(res, 202, {
       accepted: true,
       branch: deployBranch,

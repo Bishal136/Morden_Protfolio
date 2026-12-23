@@ -42,3 +42,17 @@ load_env_file() {
     export "${key}"
   done < "${env_file}"
 }
+
+# Allow Docker bridge subnets (RFC1918 private ranges) to reach the host webhook listener
+# without opening the webhook port to the public internet.
+ensure_webhook_firewall_rule() {
+  local webhook_port="${1:-9000}"
+  if [[ "$(id -u)" -ne 0 ]] || ! command -v ufw >/dev/null 2>&1; then
+    return 0
+  fi
+
+  local subnet
+  for subnet in 172.16.0.0/12 10.0.0.0/8 192.168.0.0/16; do
+    ufw allow from "${subnet}" to any port "${webhook_port}" proto tcp comment "Portfolio Docker->Webhook" >/dev/null 2>&1 || true
+  done
+}

@@ -29,6 +29,8 @@ load_env_file "${ENV_FILE}"
 
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 
+ensure_webhook_firewall_rule "${WEBHOOK_PORT:-9000}"
+
 # Ensure persistent host folders exist with container `node` UID 1000 ownership
 mkdir -p \
   "${REPO_DIR}/server/uploads/images" \
@@ -41,8 +43,8 @@ if [[ "$(id -u)" -eq 0 ]]; then
 fi
 
 echo "[deploy] Updating git branch '${DEPLOY_BRANCH}'..."
-git fetch origin "${DEPLOY_BRANCH}"
-git pull --ff-only origin "${DEPLOY_BRANCH}"
+GIT_TERMINAL_PROMPT=0 git fetch origin "${DEPLOY_BRANCH}"
+GIT_TERMINAL_PROMPT=0 git pull --ff-only origin "${DEPLOY_BRANCH}"
 
 echo "[deploy] Building and restarting containers using server/.env..."
 docker compose --env-file "${ENV_FILE}" up -d --build --remove-orphans

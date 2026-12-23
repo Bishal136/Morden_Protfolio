@@ -59,10 +59,11 @@ mkdir -p \
 chown -R 1000:1000 "${REPO_DIR}/server/uploads"
 
 if command -v ufw >/dev/null 2>&1; then
-  echo "[setup] Configuring UFW firewall (allowing SSH, HTTP 80, HTTPS 443)..."
+  echo "[setup] Configuring UFW firewall (allowing SSH, HTTP 80, HTTPS 443, private Docker webhook)..."
   ufw allow OpenSSH >/dev/null 2>&1 || ufw allow 22/tcp >/dev/null 2>&1
   ufw allow 80/tcp >/dev/null 2>&1
   ufw allow 443/tcp >/dev/null 2>&1
+  ensure_webhook_firewall_rule "${WEBHOOK_PORT:-9000}"
   if ufw status | grep -qi "inactive"; then
     echo "[setup] Note: UFW is installed but inactive. Review rules and enable manually with: sudo ufw enable"
   fi
