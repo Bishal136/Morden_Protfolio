@@ -7,7 +7,6 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const Admin = require('../models/Admin');
 const Profile = require('../models/Profile');
-const Skill = require('../models/Skill');
 const Project = require('../models/Project');
 const Comment = require('../models/Comment');
 const { normalizeTags } = require('../utils/tagNormalizer');
@@ -56,93 +55,6 @@ const seedAll = async () => {
       },
     });
     console.log('Profile seeded successfully.');
-
-    // 3. Seed Skills
-    await Skill.deleteMany({});
-    const skillsData = [
-      {
-        name: 'React.js',
-        icon: 'react',
-        proficiency: 92,
-        category: 'Frontend',
-        order: 1,
-        isVisible: true,
-      },
-      {
-        name: 'Node.js',
-        icon: 'node',
-        proficiency: 90,
-        category: 'Backend',
-        order: 2,
-        isVisible: true,
-      },
-      {
-        name: 'Express.js',
-        icon: 'express',
-        proficiency: 88,
-        category: 'Backend',
-        order: 3,
-        isVisible: true,
-      },
-      {
-        name: 'MongoDB',
-        icon: 'mongodb',
-        proficiency: 86,
-        category: 'Database',
-        order: 4,
-        isVisible: true,
-      },
-      {
-        name: 'Redux Toolkit',
-        icon: 'redux',
-        proficiency: 88,
-        category: 'Frontend',
-        order: 5,
-        isVisible: true,
-      },
-      {
-        name: 'Tailwind CSS',
-        icon: 'tailwind',
-        proficiency: 90,
-        category: 'Frontend',
-        order: 6,
-        isVisible: true,
-      },
-      {
-        name: 'C Programming',
-        icon: 'c',
-        proficiency: 82,
-        category: 'Language',
-        order: 7,
-        isVisible: true,
-      },
-      {
-        name: 'MySQL',
-        icon: 'mysql',
-        proficiency: 80,
-        category: 'Database',
-        order: 8,
-        isVisible: true,
-      },
-      {
-        name: 'JavaScript',
-        icon: 'javascript',
-        proficiency: 92,
-        category: 'Language',
-        order: 9,
-        isVisible: true,
-      },
-      {
-        name: 'Git & GitHub',
-        icon: 'git',
-        proficiency: 85,
-        category: 'Tools',
-        order: 10,
-        isVisible: true,
-      },
-    ];
-    await Skill.insertMany(skillsData);
-    console.log(`Seeded ${skillsData.length} skills.`);
 
     // 4. Seed Projects (Disambiguated titles, fixed typos, and normalized canonical tags)
     await Project.deleteMany({});

@@ -9,12 +9,17 @@ import {
   FileText,
   Mail,
 } from 'lucide-react';
-import { GithubIcon, LinkedinIcon, FacebookIcon } from '../components/common/SocialIcons';
+import {
+  GithubIcon,
+  LinkedinIcon,
+  FacebookIcon,
+  CustomLinkIcon,
+} from '../components/common/SocialIcons';
 import SectionNavigator from '../components/common/SectionNavigator';
 import { useGetProfileQuery } from '../features/profile/profileApiSlice';
 import { useSendMessageMutation } from '../features/messages/messagesApiSlice';
 import useDocumentTitle from '../hooks/useDocumentTitle';
-import siteConfig from '../config/siteConfig';
+import { formatChannelHost, resolveProfileLinks } from '../config/siteConfig';
 import {
   APPLE_SPRING_SNAPPY,
   cardDepthReveal,
@@ -34,14 +39,6 @@ const INPUT_DEFAULT_BORDER =
 
 const INPUT_ERROR_BORDER =
   'border-rose-400 focus:border-rose-500 focus-visible:ring-rose-500/15';
-
-const formatChannelHost = (url) => {
-  if (!url || typeof url !== 'string') return '';
-  return url
-    .replace(/^https?:\/\//i, '')
-    .replace(/^www\./i, '')
-    .replace(/\/+$/, '');
-};
 
 const validateContactForm = (formState) => {
   const errs = {};
@@ -360,11 +357,14 @@ export const Contact = () => {
 
   const shouldReduceMotion = useReducedMotion();
   const { data: profile } = useGetProfileQuery();
-  const email = profile?.socialLinks?.email || siteConfig.email;
-  const github = profile?.socialLinks?.github || siteConfig.socialLinks.github;
-  const linkedin = profile?.socialLinks?.linkedin || siteConfig.socialLinks.linkedin;
-  const facebook = profile?.socialLinks?.facebook || siteConfig.socialLinks.facebook;
-  const resumeUrl = profile?.resumeUrl || siteConfig.resumeUrl;
+  const {
+    email,
+    github,
+    linkedin,
+    facebook,
+    resumeUrl,
+    customLinks,
+  } = resolveProfileLinks(profile);
 
   const [sendMessage, { isLoading: sending }] = useSendMessageMutation();
 
@@ -457,6 +457,14 @@ export const Contact = () => {
       external: true,
       isDownload: false,
     },
+    ...customLinks.map((item) => ({
+      label: item.label,
+      sublabel: formatChannelHost(item.url),
+      href: item.url,
+      icon: <CustomLinkIcon icon={item.icon} size={16} />,
+      external: true,
+      isDownload: false,
+    })),
     resumeUrl && {
       label: 'Resume',
       sublabel: 'Curriculum Vitae (PDF)',

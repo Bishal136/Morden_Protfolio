@@ -2,24 +2,90 @@ const Project = require('../models/Project');
 const Comment = require('../models/Comment');
 const { normalizeTag, normalizeTags } = require('../utils/tagNormalizer');
 
-// Helper to generate url-friendly slug
+// Async handler wrapper (standard layered error forwarding)
+const catchAsync = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+// Helper to generate URL-friendly slug
 const slugify = (text) => {
-  return text
+  return (text || '')
     .toString()
     .toLowerCase()
     .trim()
-    .replace(/\s+/g, '-') // Replace spaces with -
-    .replace(/[^\w-]+/g, '') // Remove all non-word chars
-    .replace(/--+/g, '-') // Replace multiple - with single -
-    .replace(/^-+/, '') // Trim - from start of text
-    .replace(/-+$/, ''); // Trim - from end of text
+    .replace(/\s+/g, '-')
+    .replace(/[^\w-]+/g, '')
+    .replace(/--+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '');
 };
 
-// Helper to format project documents with normalized tags and guaranteed media arrays
+// Normalize optional external URL so bare hostnames become valid https:// URLs
+const normalizeOptionalUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+};
+
+// Sanitize features array ([{ icon, title, description }])
+const sanitizeFeatures = (features) => {
+  if (!Array.isArray(features)) return [];
+  return features
+    .map((f) => ({
+      icon: typeof f?.icon === 'string' ? f.icon.trim() : '',
+      title: typeof f?.title === 'string' ? f.title.trim() : '',
+      description: typeof f?.description === 'string' ? f.description.trim() : '',
+    }))
+    .filter((f) => f.title && f.description);
+};
+
+// Sanitize technical challenges array ([{ title, solution }])
+const sanitizeChallenges = (challenges) => {
+  if (!Array.isArray(challenges)) return [];
+  return challenges
+    .map((c) => ({
+      title: typeof c?.title === 'string' ? c.title.trim() : '',
+      solution: typeof c?.solution === 'string' ? c.solution.trim() : '',
+    }))
+    .filter((c) => c.title && c.solution);
+};
+
+// Deduplicate media list while guaranteeing primary asset is always at index 0
+const buildOrderedMedia = (primaryUrl, galleryList) => {
+  const cleanPrimary = typeof primaryUrl === 'string' ? primaryUrl.trim() : '';
+  const cleanGallery = Array.isArray(galleryList)
+    ? Array.from(
+        new Set(
+          galleryList
+            .map((item) => (typeof item === 'string' ? item.trim() : ''))
+            .filter(Boolean)
+        )
+      )
+    : [];
+
+  if (cleanPrimary) {
+    const ordered = [cleanPrimary, ...cleanGallery.filter((item) => item !== cleanPrimary)];
+    return { primary: cleanPrimary, list: ordered };
+  }
+
+  return {
+    primary: cleanGallery[0] || '',
+    list: cleanGallery,
+  };
+};
+
+// Helper to format project documents with normalized tags and guaranteed arrays
 const formatProjectDoc = (projectDoc) => {
   if (!projectDoc) return null;
   const doc = typeof projectDoc.toObject === 'function' ? projectDoc.toObject() : { ...projectDoc };
   doc.techStack = normalizeTags(doc.techStack);
+  doc.features = Array.isArray(doc.features) ? doc.features : [];
+  doc.challenges = Array.isArray(doc.challenges) ? doc.challenges : [];
+  doc.category = typeof doc.category === 'string' ? doc.category : '';
+  doc.architecture = typeof doc.architecture === 'string' ? doc.architecture : '';
+
   if (!Array.isArray(doc.images) || doc.images.length === 0) {
     doc.images = doc.coverImageUrl ? [doc.coverImageUrl] : [];
   }
@@ -34,240 +100,202 @@ const formatProjectDoc = (projectDoc) => {
  * @route   GET /api/projects
  * @access  Public
  */
-const getProjects = async (req, res, next) => {
-  try {
-    const { tag, featured } = req.query;
-    const query = { isPublished: true };
+const getProjects = catchAsync(async (req, res) => {
+  const { tag, featured } = req.query;
+  const query = { isPublished: true };
 
-    if (tag && tag !== 'All') {
-      const canonicalTag = normalizeTag(tag);
-      const escapedTag = canonicalTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      query.techStack = { $regex: new RegExp(escapedTag, 'i') };
-    }
-
-    if (featured === 'true') {
-      query.isFeatured = true;
-    }
-
-    const projects = await Project.find(query).sort({ createdAt: -1 });
-    const formattedProjects = projects.map(formatProjectDoc);
-
-    res.status(200).json({
-      success: true,
-      count: formattedProjects.length,
-      data: formattedProjects,
-    });
-  } catch (error) {
-    next(error);
+  if (tag && tag !== 'All') {
+    const canonicalTag = normalizeTag(tag);
+    const escapedTag = canonicalTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    query.techStack = { $regex: new RegExp(escapedTag, 'i') };
   }
-};
+
+  if (featured === 'true') {
+    query.isFeatured = true;
+  }
+
+  const projects = await Project.find(query).sort({ createdAt: -1 });
+  const formattedProjects = projects.map(formatProjectDoc);
+
+  res.status(200).json({
+    success: true,
+    count: formattedProjects.length,
+    data: formattedProjects,
+  });
+});
 
 /**
  * @desc    Get all projects (including unpublished) for admin
- * @route   GET /api/projects/admin
+ * @route   GET /api/projects/admin/all
  * @access  Private/Admin
  */
-const getAllProjectsAdmin = async (req, res, next) => {
-  try {
-    const projects = await Project.find().sort({ createdAt: -1 });
-    const formattedProjects = projects.map(formatProjectDoc);
+const getAllProjectsAdmin = catchAsync(async (req, res) => {
+  const projects = await Project.find().sort({ createdAt: -1 });
+  const formattedProjects = projects.map(formatProjectDoc);
 
-    res.status(200).json({
-      success: true,
-      count: formattedProjects.length,
-      data: formattedProjects,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  res.status(200).json({
+    success: true,
+    count: formattedProjects.length,
+    data: formattedProjects,
+  });
+});
 
 /**
  * @desc    Get single project by slug + comments
  * @route   GET /api/projects/:slug
  * @access  Public
  */
-const getProjectBySlug = async (req, res, next) => {
-  try {
-    const { slug } = req.params;
+const getProjectBySlug = catchAsync(async (req, res) => {
+  const { slug } = req.params;
+  const project = await Project.findOne({ slug });
 
-    const project = await Project.findOne({ slug });
-
-    if (!project) {
-      return res.status(404).json({
-        success: false,
-        message: `Project with slug '${slug}' not found`,
-      });
-    }
-
-    // Fetch approved comments for this project
-    const comments = await Comment.find({
-      project: project._id,
-      approved: true,
-    }).sort({ createdAt: -1 });
-
-    const projectObj = formatProjectDoc(project);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        ...projectObj,
-        comments,
-      },
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: `Project with slug '${slug}' not found`,
     });
-  } catch (error) {
-    next(error);
   }
-};
+
+  const comments = await Comment.find({
+    project: project._id,
+    approved: true,
+  }).sort({ createdAt: -1 });
+
+  const projectObj = formatProjectDoc(project);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      ...projectObj,
+      comments,
+    },
+  });
+});
 
 /**
  * @desc    Get single project by ID
  * @route   GET /api/projects/id/:id
  * @access  Public / Admin
  */
-const getProjectById = async (req, res, next) => {
-  try {
-    const { id } = req.params;
+const getProjectById = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  const project = await Project.findById(id);
 
-    const project = await Project.findById(id);
-
-    if (!project) {
-      return res.status(404).json({
-        success: false,
-        message: 'Project not found',
-      });
-    }
-
-    const projectObj = formatProjectDoc(project);
-
-    res.status(200).json({
-      success: true,
-      data: projectObj,
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: 'Project not found',
     });
-  } catch (error) {
-    next(error);
   }
-};
+
+  const projectObj = formatProjectDoc(project);
+
+  res.status(200).json({
+    success: true,
+    data: projectObj,
+  });
+});
 
 /**
  * @desc    Create a new project
  * @route   POST /api/projects
  * @access  Private/Admin
  */
-const createProject = async (req, res, next) => {
-  try {
-    let {
-      title,
-      slug,
-      shortDescription,
-      fullDescription,
-      coverImageUrl,
-      images,
-      demoVideoUrl,
-      videos,
-      role,
-      duration,
-      liveSiteUrl,
-      githubRepoUrl,
-      techStack,
-      features,
-      order,
-      isFeatured,
-      isPublished,
-    } = req.body;
+const createProject = catchAsync(async (req, res) => {
+  let {
+    title,
+    slug,
+    shortDescription,
+    fullDescription,
+    coverImageUrl,
+    images,
+    demoVideoUrl,
+    videos,
+    role,
+    category,
+    architecture,
+    duration,
+    liveSiteUrl,
+    githubRepoUrl,
+    techStack,
+    features,
+    challenges,
+    order,
+    isFeatured,
+    isPublished,
+  } = req.body;
 
-    // Auto-generate slug if not specified
-    if (!slug || slug.trim() === '') {
-      slug = slugify(title);
-    } else {
-      slug = slugify(slug);
-    }
-
-    // Ensure unique slug
-    const existingProject = await Project.findOne({ slug });
-    if (existingProject) {
-      slug = `${slug}-${Date.now()}`;
-    }
-
-    // Order auto-assignment
-    if (order === undefined) {
-      const highestProject = await Project.findOne().sort({ order: -1 });
-      order = highestProject ? highestProject.order + 1 : 0;
-    }
-
-    // Process multiple images
-    let processedImages = Array.isArray(images)
-      ? images.map((img) => (typeof img === 'string' ? img.trim() : '')).filter(Boolean)
-      : [];
-
-    if (coverImageUrl && coverImageUrl.trim()) {
-      coverImageUrl = coverImageUrl.trim();
-      if (!processedImages.includes(coverImageUrl)) {
-        processedImages = [coverImageUrl, ...processedImages];
-      }
-    } else if (processedImages.length > 0) {
-      coverImageUrl = processedImages[0];
-    }
-
-    // Process multiple videos
-    let processedVideos = Array.isArray(videos)
-      ? videos.map((v) => (typeof v === 'string' ? v.trim() : '')).filter(Boolean)
-      : [];
-
-    if (demoVideoUrl && demoVideoUrl.trim()) {
-      demoVideoUrl = demoVideoUrl.trim();
-      if (!processedVideos.includes(demoVideoUrl)) {
-        processedVideos = [demoVideoUrl, ...processedVideos];
-      }
-    } else if (processedVideos.length > 0) {
-      demoVideoUrl = processedVideos[0];
-    }
-
-    const project = await Project.create({
-      title,
-      slug,
-      shortDescription,
-      fullDescription,
-      coverImageUrl: coverImageUrl || '',
-      images: processedImages,
-      demoVideoUrl: demoVideoUrl || '',
-      videos: processedVideos,
-      role: role || 'Full-Stack Developer',
-      duration: duration || '',
-      liveSiteUrl: liveSiteUrl || '',
-      githubRepoUrl: githubRepoUrl || '',
-      techStack: normalizeTags(techStack),
-      features: Array.isArray(features) ? features : [],
-      order,
-      isFeatured: isFeatured !== undefined ? isFeatured : false,
-      isPublished: isPublished !== undefined ? isPublished : true,
-    });
-
-    const projectObj = formatProjectDoc(project);
-
-    res.status(201).json({
-      success: true,
-      message: 'Project created successfully',
-      data: projectObj,
-    });
-  } catch (error) {
-    next(error);
+  // Auto-generate slug if not specified
+  if (!slug || slug.trim() === '') {
+    slug = slugify(title);
+  } else {
+    slug = slugify(slug);
   }
-};
+  if (!slug) {
+    slug = `project-${Date.now()}`;
+  }
+
+  // Ensure unique slug
+  const existingProject = await Project.findOne({ slug });
+  if (existingProject) {
+    slug = `${slug}-${Date.now()}`;
+  }
+
+  // Order auto-assignment
+  if (order === undefined) {
+    const highestProject = await Project.findOne().sort({ order: -1 });
+    order = highestProject ? highestProject.order + 1 : 0;
+  }
+
+  const orderedImages = buildOrderedMedia(coverImageUrl, images);
+  const orderedVideos = buildOrderedMedia(demoVideoUrl, videos);
+
+  const project = await Project.create({
+    title: title.trim(),
+    slug,
+    shortDescription: shortDescription.trim(),
+    fullDescription: fullDescription.trim(),
+    coverImageUrl: orderedImages.primary,
+    images: orderedImages.list,
+    demoVideoUrl: orderedVideos.primary,
+    videos: orderedVideos.list,
+    role: (role || '').trim() || 'Full-Stack Developer',
+    category: (category || '').trim(),
+    architecture: (architecture || '').trim(),
+    duration: (duration || '').trim(),
+    liveSiteUrl: normalizeOptionalUrl(liveSiteUrl),
+    githubRepoUrl: normalizeOptionalUrl(githubRepoUrl),
+    techStack: normalizeTags(techStack),
+    features: sanitizeFeatures(features),
+    challenges: sanitizeChallenges(challenges),
+    order,
+    isFeatured: isFeatured !== undefined ? Boolean(isFeatured) : false,
+    isPublished: isPublished !== undefined ? Boolean(isPublished) : true,
+  });
+
+  const projectObj = formatProjectDoc(project);
+
+  res.status(201).json({
+    success: true,
+    message: 'Project created successfully',
+    data: projectObj,
+  });
+});
 
 /**
  * @desc    Update an existing project
  * @route   PUT /api/projects/:id
  * @access  Private/Admin
  */
-const updateProject = async (req, res, next) => {
-  try {
-    const { id } = req.params;
+const updateProject = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  const updatePayload = { ...req.body };
 
-    if (req.body.slug) {
-      req.body.slug = slugify(req.body.slug);
+  if (updatePayload.slug !== undefined) {
+    const cleanedSlug = slugify(updatePayload.slug);
+    if (cleanedSlug) {
       const duplicate = await Project.findOne({
-        slug: req.body.slug,
+        slug: cleanedSlug,
         _id: { $ne: id },
       });
       if (duplicate) {
@@ -276,100 +304,98 @@ const updateProject = async (req, res, next) => {
           message: 'A project with this slug already exists',
         });
       }
+      updatePayload.slug = cleanedSlug;
+    } else {
+      delete updatePayload.slug;
     }
-
-    if (req.body.techStack) {
-      req.body.techStack = normalizeTags(req.body.techStack);
-    }
-
-    // Process multiple images if passed
-    if (req.body.images !== undefined) {
-      let processedImages = Array.isArray(req.body.images)
-        ? req.body.images.map((img) => (typeof img === 'string' ? img.trim() : '')).filter(Boolean)
-        : [];
-
-      if (req.body.coverImageUrl && req.body.coverImageUrl.trim()) {
-        req.body.coverImageUrl = req.body.coverImageUrl.trim();
-        if (!processedImages.includes(req.body.coverImageUrl)) {
-          processedImages = [req.body.coverImageUrl, ...processedImages];
-        }
-      } else if (processedImages.length > 0 && !req.body.coverImageUrl) {
-        req.body.coverImageUrl = processedImages[0];
-      }
-      req.body.images = processedImages;
-    }
-
-    // Process multiple videos if passed
-    if (req.body.videos !== undefined) {
-      let processedVideos = Array.isArray(req.body.videos)
-        ? req.body.videos.map((v) => (typeof v === 'string' ? v.trim() : '')).filter(Boolean)
-        : [];
-
-      if (req.body.demoVideoUrl && req.body.demoVideoUrl.trim()) {
-        req.body.demoVideoUrl = req.body.demoVideoUrl.trim();
-        if (!processedVideos.includes(req.body.demoVideoUrl)) {
-          processedVideos = [req.body.demoVideoUrl, ...processedVideos];
-        }
-      } else if (processedVideos.length > 0 && !req.body.demoVideoUrl) {
-        req.body.demoVideoUrl = processedVideos[0];
-      }
-      req.body.videos = processedVideos;
-    }
-
-    const project = await Project.findByIdAndUpdate(id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-
-    if (!project) {
-      return res.status(404).json({
-        success: false,
-        message: 'Project not found',
-      });
-    }
-
-    const projectObj = formatProjectDoc(project);
-
-    res.status(200).json({
-      success: true,
-      message: 'Project updated successfully',
-      data: projectObj,
-    });
-  } catch (error) {
-    next(error);
   }
-};
+
+  if (updatePayload.techStack !== undefined) {
+    updatePayload.techStack = normalizeTags(updatePayload.techStack);
+  }
+  if (updatePayload.features !== undefined) {
+    updatePayload.features = sanitizeFeatures(updatePayload.features);
+  }
+  if (updatePayload.challenges !== undefined) {
+    updatePayload.challenges = sanitizeChallenges(updatePayload.challenges);
+  }
+  if (updatePayload.category !== undefined) {
+    updatePayload.category = (updatePayload.category || '').trim();
+  }
+  if (updatePayload.architecture !== undefined) {
+    updatePayload.architecture = (updatePayload.architecture || '').trim();
+  }
+  if (updatePayload.role !== undefined) {
+    updatePayload.role = (updatePayload.role || '').trim() || 'Full-Stack Developer';
+  }
+  if (updatePayload.duration !== undefined) {
+    updatePayload.duration = (updatePayload.duration || '').trim();
+  }
+  if (updatePayload.liveSiteUrl !== undefined) {
+    updatePayload.liveSiteUrl = normalizeOptionalUrl(updatePayload.liveSiteUrl);
+  }
+  if (updatePayload.githubRepoUrl !== undefined) {
+    updatePayload.githubRepoUrl = normalizeOptionalUrl(updatePayload.githubRepoUrl);
+  }
+
+  if (updatePayload.images !== undefined || updatePayload.coverImageUrl !== undefined) {
+    const orderedImages = buildOrderedMedia(updatePayload.coverImageUrl, updatePayload.images);
+    updatePayload.coverImageUrl = orderedImages.primary;
+    updatePayload.images = orderedImages.list;
+  }
+
+  if (updatePayload.videos !== undefined || updatePayload.demoVideoUrl !== undefined) {
+    const orderedVideos = buildOrderedMedia(updatePayload.demoVideoUrl, updatePayload.videos);
+    updatePayload.demoVideoUrl = orderedVideos.primary;
+    updatePayload.videos = orderedVideos.list;
+  }
+
+  const project = await Project.findByIdAndUpdate(id, updatePayload, {
+    new: true,
+    runValidators: true,
+  });
+
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: 'Project not found',
+    });
+  }
+
+  const projectObj = formatProjectDoc(project);
+
+  res.status(200).json({
+    success: true,
+    message: 'Project updated successfully',
+    data: projectObj,
+  });
+});
 
 /**
  * @desc    Delete a project and its comments
  * @route   DELETE /api/projects/:id
  * @access  Private/Admin
  */
-const deleteProject = async (req, res, next) => {
-  try {
-    const { id } = req.params;
+const deleteProject = catchAsync(async (req, res) => {
+  const { id } = req.params;
 
-    const project = await Project.findByIdAndDelete(id);
+  const project = await Project.findByIdAndDelete(id);
 
-    if (!project) {
-      return res.status(404).json({
-        success: false,
-        message: 'Project not found',
-      });
-    }
-
-    // Clean up associated comments
-    await Comment.deleteMany({ project: id });
-
-    res.status(200).json({
-      success: true,
-      message: 'Project and associated comments deleted successfully',
-      data: { id },
+  if (!project) {
+    return res.status(404).json({
+      success: false,
+      message: 'Project not found',
     });
-  } catch (error) {
-    next(error);
   }
-};
+
+  await Comment.deleteMany({ project: id });
+
+  res.status(200).json({
+    success: true,
+    message: 'Project and associated comments deleted successfully',
+    data: { id },
+  });
+});
 
 module.exports = {
   getProjects,

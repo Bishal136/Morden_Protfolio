@@ -14,7 +14,7 @@ import NotFound from '../pages/NotFound';
 import AdminLogin from '../pages/admin/AdminLogin';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import ManageProjects from '../pages/admin/ManageProjects';
-import ManageSkills from '../pages/admin/ManageSkills';
+import ProjectEditor from '../pages/admin/ProjectEditor';
 import ManageProfile from '../pages/admin/ManageProfile';
 import ManageComments from '../pages/admin/ManageComments';
 import ManageMessages from '../pages/admin/ManageMessages';
@@ -45,8 +45,10 @@ export const AppRouter = () => {
       >
         <Route index element={<AdminDashboard />} />
         <Route path="projects" element={<ManageProjects />} />
-        <Route path="skills" element={<ManageSkills />} />
+        <Route path="projects/new" element={<ProjectEditor />} />
+        <Route path="projects/:id/edit" element={<ProjectEditor />} />
         <Route path="profile" element={<ManageProfile />} />
+        <Route path="links" element={<ManageProfile />} />
         <Route path="comments" element={<ManageComments />} />
         <Route path="messages" element={<ManageMessages />} />
       </Route>

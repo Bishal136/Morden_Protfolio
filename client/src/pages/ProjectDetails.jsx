@@ -19,6 +19,7 @@ import SectionNavigator from '../components/common/SectionNavigator';
 import { useGetProjectBySlugQuery } from '../features/projects/projectsApiSlice';
 import VideoPlayer from '../components/common/VideoPlayer';
 import { normalizeTags } from '../utils/tagNormalizer';
+import { normalizeExternalUrl, resolveMediaUrl } from '../config/siteConfig';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import {
   PROJECT_DETAILS_COPY,
@@ -185,7 +186,7 @@ const ShowcaseMediaGallery = ({
               aria-label={`Enlarge screenshot for ${project.title}`}
             >
               <img
-                src={currentMedia.url}
+                src={resolveMediaUrl(currentMedia.url)}
                 alt={`${project.title} ${currentMedia.title}`}
                 className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover/img:scale-[1.03]"
               />
@@ -262,7 +263,7 @@ const ShowcaseMediaGallery = ({
                     </div>
                   ) : (
                     <img
-                      src={item.url}
+                      src={resolveMediaUrl(item.url)}
                       alt={item.title}
                       className="w-full h-full object-cover object-top"
                     />
@@ -303,7 +304,9 @@ const ShowcaseInfoPanel = ({ project, normalizedTechStack }) => {
     { label: 'Deployment', value: deploymentLabel },
   ];
 
-  const hasBothCtas = Boolean(project.liveSiteUrl && project.githubRepoUrl);
+  const liveSiteHref = normalizeExternalUrl(project.liveSiteUrl);
+  const githubRepoHref = normalizeExternalUrl(project.githubRepoUrl);
+  const hasBothCtas = Boolean(liveSiteHref && githubRepoHref);
 
   return (
     <div className="lg:col-span-5 lg:pl-6 lg:border-l lg:border-black/[0.07] pt-5 lg:pt-0 border-t lg:border-t-0 border-black/[0.07] flex flex-col justify-between gap-5 min-w-0">
@@ -313,7 +316,7 @@ const ShowcaseInfoPanel = ({ project, normalizedTechStack }) => {
           <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#0066CC] truncate">
             {categoryLabel} · {PROJECT_DETAILS_COPY.caseStudyLabel}
           </span>
-          {project.liveSiteUrl && (
+          {liveSiteHref && (
             <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-[#424245] shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] shadow-[0_0_0_3px_rgba(22,163,74,0.16)]" />
               {PROJECT_DETAILS_COPY.liveStatusLabel}
@@ -367,15 +370,15 @@ const ShowcaseInfoPanel = ({ project, normalizedTechStack }) => {
       </div>
 
       {/* Side-by-Side Primary Action Pills */}
-      {(project.liveSiteUrl || project.githubRepoUrl) && (
+      {(liveSiteHref || githubRepoHref) && (
         <div
           className={`grid gap-2.5 pt-1 ${
             hasBothCtas ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
           }`}
         >
-          {project.liveSiteUrl && (
+          {liveSiteHref && (
             <a
-              href={project.liveSiteUrl}
+              href={liveSiteHref}
               target="_blank"
               rel="noopener noreferrer"
               className="group relative overflow-hidden h-[44px] rounded-full apple-glossy-pill-dark text-white text-[13.5px] font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
@@ -388,9 +391,9 @@ const ShowcaseInfoPanel = ({ project, normalizedTechStack }) => {
               <ArrowUpRight size={15} className="relative z-10" />
             </a>
           )}
-          {project.githubRepoUrl && (
+          {githubRepoHref && (
             <a
-              href={project.githubRepoUrl}
+              href={githubRepoHref}
               target="_blank"
               rel="noopener noreferrer"
               className="h-[44px] rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] font-medium flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
@@ -632,7 +635,7 @@ const MediaLightbox = ({
             >
               <MotionImg
                 key={allImages[lightboxIndex]}
-                src={allImages[lightboxIndex]}
+                src={resolveMediaUrl(allImages[lightboxIndex])}
                 alt={`${project.title} preview ${lightboxIndex + 1}`}
                 initial={shouldReduceMotion ? { opacity: 0.9 } : { opacity: 0.72, scale: 0.99 }}
                 animate={{ opacity: 1, scale: 1 }}

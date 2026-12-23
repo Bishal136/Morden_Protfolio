@@ -1,6 +1,7 @@
 import React from 'react';
 import { ZoomIn, Eye } from 'lucide-react';
 import { parseVideoUrl } from '../../utils/videoUtils';
+import { resolveMediaUrl } from '../../config/siteConfig';
 
 /**
  * Universal video walkthrough player supporting uploaded files, YouTube, Vimeo, and direct links
@@ -29,8 +30,8 @@ export const VideoPlayer = ({
   if (videoInfo.type === 'direct' && videoInfo.url) {
     return (
       <video
-        src={videoInfo.url}
-        poster={fallbackImageUrl}
+        src={resolveMediaUrl(videoInfo.url)}
+        poster={resolveMediaUrl(fallbackImageUrl)}
         controls
         playsInline
         preload="metadata"
@@ -59,7 +60,7 @@ export const VideoPlayer = ({
       {fallbackImageUrl ? (
         <>
           <img
-            src={fallbackImageUrl}
+            src={resolveMediaUrl(fallbackImageUrl)}
             alt={title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-2xl"
           />

@@ -1,4 +1,23 @@
 import React from 'react';
+import { Globe, Video, Code2, AtSign, MessageCircle, Link2 } from 'lucide-react';
+
+export const CustomLinkIcon = ({ icon = 'globe', size = 16, className = '' }) => {
+  switch (icon) {
+    case 'video':
+      return <Video size={size} className={className} />;
+    case 'code':
+      return <Code2 size={size} className={className} />;
+    case 'social':
+      return <AtSign size={size} className={className} />;
+    case 'message':
+      return <MessageCircle size={size} className={className} />;
+    case 'link':
+      return <Link2 size={size} className={className} />;
+    case 'globe':
+    default:
+      return <Globe size={size} className={className} />;
+  }
+};
 
 export const GithubIcon = ({ size = 20, className = '' }) => (
   <svg

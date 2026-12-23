@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   motion,
@@ -8,14 +8,12 @@ import {
   useReducedMotion,
 } from 'motion/react';
 import { useGetProfileQuery } from '../features/profile/profileApiSlice';
-import { useGetSkillsQuery } from '../features/skills/skillsApiSlice';
-import siteConfig from '../config/siteConfig';
+import { resolveProfileLinks } from '../config/siteConfig';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { smoothScrollTo } from '../hooks/useSmoothScroll';
 import SkillCard from '../components/common/SkillCard';
 import SectionNavigator from '../components/common/SectionNavigator';
 import InteractivePortrait from '../components/common/InteractivePortrait';
-import { HeroSkeleton, SkillsBentoSkeleton } from '../components/common/Skeleton';
 import { getCategoryIcon } from '../utils/skillIcons';
 import {
   APPLE_SPRING,
@@ -29,24 +27,17 @@ import {
 } from '../utils/appleMotion';
 import {
   HERO_DEFAULT_COPY,
-  CORE_DISCIPLINES,
   DISCIPLINE_ACCENTS,
   PILLAR_ACCENTS,
+  CORE_DISCIPLINES,
   SKILLS_SECTION_COPY,
+  CAPABILITY_PANELS,
   ENGINEERING_PILLARS,
   ABOUT_SECTION_COPY,
-  buildCapabilityPanels,
 } from '../data/homeCapabilities';
 
 const DEFAULT_PORTRAIT = '/Facebook.jpeg';
 const MotionLink = motion.create(Link);
-
-const DISCIPLINE_TARGET_PANELS = {
-  '01': '#panel-frontend',
-  '02': '#panel-backend',
-  '03': '#panel-frontend',
-  '04': '#panel-systems',
-};
 
 const skillTileVariants = {
   hidden: { opacity: 0, y: 18, scale: 0.94 },
@@ -61,8 +52,7 @@ const skillTileVariants = {
 export const Home = () => {
   useDocumentTitle('Bishal Biswas — Full-Stack MERN, Java & C Developer');
 
-  const { data: profile, isLoading: profileLoading } = useGetProfileQuery();
-  const { data: skillsData, isLoading: skillsLoading } = useGetSkillsQuery();
+  const { data: profile } = useGetProfileQuery();
   const shouldReduceMotion = useReducedMotion();
 
   const heroRef = useRef(null);
@@ -160,18 +150,26 @@ export const Home = () => {
     shouldReduceMotion ? [1, 1] : [0.4, 1]
   );
 
-  const capabilityPanels = useMemo(
-    () => buildCapabilityPanels(skillsData),
-    [skillsData]
-  );
+  // Only links are sourced dynamically from Admin Profile; all Home copy/media stays hardcoded
+  const {
+    github: githubUrl,
+    linkedin: linkedinUrl,
+    facebook: facebookUrl,
+    email: emailAddress,
+    resumeUrl,
+    customLinks,
+  } = resolveProfileLinks(profile);
 
-  const githubUrl = profile?.socialLinks?.github || siteConfig.socialLinks.github;
-  const linkedinUrl = profile?.socialLinks?.linkedin || siteConfig.socialLinks.linkedin;
-  const emailAddress =
-    profile?.socialLinks?.email || siteConfig.socialLinks.email || siteConfig.email;
-  const resumeUrl = profile?.resumeUrl || siteConfig.resumeUrl;
-  const portraitUrl = profile?.photoUrl || DEFAULT_PORTRAIT;
-  const portraitName = profile?.name || HERO_DEFAULT_COPY.portraitName;
+  const heroSocialLinks = [
+    githubUrl && { id: 'github', label: 'GitHub ↗', href: githubUrl },
+    linkedinUrl && { id: 'linkedin', label: 'LinkedIn ↗', href: linkedinUrl },
+    facebookUrl && { id: 'facebook', label: 'Facebook ↗', href: facebookUrl },
+    ...customLinks.map((item) => ({
+      id: item.id,
+      label: `${item.label} ↗`,
+      href: item.url,
+    })),
+  ].filter(Boolean);
 
   return (
     <div className="w-full overflow-x-clip">
@@ -206,190 +204,192 @@ export const Home = () => {
         />
 
         <div className="relative z-10 max-w-[1160px] mx-auto px-5 pt-[26px] md:pt-[52px] pb-12 md:pb-20">
-          {profileLoading ? (
-            <HeroSkeleton />
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              {/* Left Intro Column with continuous scroll depth */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Intro Column with continuous scroll depth */}
+            <motion.div
+              style={{
+                y: heroLeftY,
+                scale: heroLeftScale,
+                opacity: heroLeftOpacity,
+              }}
+              variants={staggerGrid(0.06, 0.02)}
+              initial="hidden"
+              animate="visible"
+              className="lg:col-span-7 min-w-0 will-change-transform"
+            >
+              {/* Glossy Frosted Eyebrow Pill */}
               <motion.div
-                style={{
-                  y: heroLeftY,
-                  scale: heroLeftScale,
-                  opacity: heroLeftOpacity,
-                }}
-                variants={staggerGrid(0.06, 0.02)}
-                initial="hidden"
-                animate="visible"
-                className="lg:col-span-7 min-w-0 will-change-transform"
+                variants={heroMaskReveal(0)}
+                className="inline-flex items-center apple-glossy-pill-light px-3.5 py-1.5 rounded-full font-sans text-[11.5px] md:text-[12.5px] font-medium tracking-[-0.005em] text-[#424245] leading-snug"
               >
-                {/* Glossy Frosted Eyebrow Pill */}
-                <motion.div
-                  variants={heroMaskReveal(0)}
-                  className="inline-flex items-center apple-glossy-pill-light px-3.5 py-1.5 rounded-full font-sans text-[11.5px] md:text-[12.5px] font-medium tracking-[-0.005em] text-[#424245] leading-snug"
-                >
-                  <span className="hidden md:inline">{HERO_DEFAULT_COPY.desktopEyebrow}</span>
-                  <span className="md:hidden">{HERO_DEFAULT_COPY.mobileEyebrow}</span>
-                </motion.div>
+                <span className="hidden md:inline">{HERO_DEFAULT_COPY.desktopEyebrow}</span>
+                <span className="md:hidden">{HERO_DEFAULT_COPY.mobileEyebrow}</span>
+              </motion.div>
 
-                {/* Optical Display Headline */}
-                <motion.h1
-                  variants={heroMaskReveal(0.06)}
-                  className="font-display mt-4 md:mt-5 text-[32px] sm:text-[42px] lg:text-[50px] font-extrabold tracking-[-0.038em] leading-[1.09] md:leading-[1.06] text-[#1D1D1F] max-w-[665px] text-balance"
-                >
-                  <span className="hidden md:inline">
-                    Full-stack &amp; app developer{' '}
-                    <span className="bg-gradient-to-r from-[#1D1D1F] via-[#0055B8] to-[#4338CA] bg-clip-text text-transparent">
-                      building MERN, Java, and C systems.
-                    </span>
+              {/* Optical Display Headline */}
+              <motion.h1
+                variants={heroMaskReveal(0.06)}
+                className="font-display mt-4 md:mt-5 text-[32px] sm:text-[42px] lg:text-[50px] font-extrabold tracking-[-0.038em] leading-[1.09] md:leading-[1.06] text-[#1D1D1F] max-w-[665px] text-balance"
+              >
+                <span className="hidden md:inline">
+                  Full-stack &amp; app developer{' '}
+                  <span className="bg-gradient-to-r from-[#1D1D1F] via-[#0055B8] to-[#4338CA] bg-clip-text text-transparent">
+                    building MERN, Java, and C systems.
                   </span>
-                  <span className="md:hidden">
-                    Full-stack &amp; app developer{' '}
-                    <span className="bg-gradient-to-r from-[#1D1D1F] via-[#0055B8] to-[#4338CA] bg-clip-text text-transparent">
-                      building MERN, Java &amp; C systems.
-                    </span>
+                </span>
+                <span className="md:hidden">
+                  Full-stack &amp; app developer{' '}
+                  <span className="bg-gradient-to-r from-[#1D1D1F] via-[#0055B8] to-[#4338CA] bg-clip-text text-transparent">
+                    building MERN, Java &amp; C systems.
                   </span>
-                </motion.h1>
+                </span>
+              </motion.h1>
 
-                {/* Calibrated Lead Copy */}
-                <motion.p
-                  variants={heroMaskReveal(0.12)}
-                  className="mt-4 md:mt-5 text-[15px] md:text-[17.5px] font-normal leading-[1.64] tracking-[-0.008em] text-[#424245] max-w-[58ch]"
-                >
-                  <span className="hidden md:inline">
-                    <strong className="font-semibold text-[#1D1D1F]">
-                      {HERO_DEFAULT_COPY.desktopBioLead}
-                    </strong>
-                    {HERO_DEFAULT_COPY.desktopBioBody}
-                  </span>
-                  <span className="md:hidden">
-                    <strong className="font-semibold text-[#1D1D1F]">
-                      {HERO_DEFAULT_COPY.mobileBioLead}
-                    </strong>
-                    {HERO_DEFAULT_COPY.mobileBioBody}
-                  </span>
-                </motion.p>
+              {/* Calibrated Lead Copy */}
+              <motion.p
+                variants={heroMaskReveal(0.12)}
+                className="mt-4 md:mt-5 text-[15px] md:text-[17.5px] font-normal leading-[1.64] tracking-[-0.008em] text-[#424245] max-w-[58ch]"
+              >
+                <span className="hidden md:inline">
+                  <strong className="font-semibold text-[#1D1D1F]">
+                    {HERO_DEFAULT_COPY.desktopBioLead}
+                  </strong>
+                  {HERO_DEFAULT_COPY.desktopBioBody}
+                </span>
+                <span className="md:hidden">
+                  <strong className="font-semibold text-[#1D1D1F]">
+                    {HERO_DEFAULT_COPY.mobileBioLead}
+                  </strong>
+                  {HERO_DEFAULT_COPY.mobileBioBody}
+                </span>
+              </motion.p>
 
-                {/* Glossy Apple Tactile Pill CTAs */}
-                <motion.div
-                  variants={heroMaskReveal(0.18)}
-                  className="mt-6 md:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-[10px] md:gap-[12px]"
+              {/* Glossy Apple Tactile Pill CTAs */}
+              <motion.div
+                variants={heroMaskReveal(0.18)}
+                className="mt-6 md:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-[10px] md:gap-[12px]"
+              >
+                <MotionLink
+                  to="/projects"
+                  whileHover={{ scale: 1.022 }}
+                  whileTap={{ scale: 0.965 }}
+                  transition={APPLE_SPRING_SNAPPY}
+                  className="group relative overflow-hidden h-[45px] md:h-[48px] sm:min-w-[186px] px-6 rounded-full apple-glossy-pill-dark text-white text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center gap-2 transition-transform whitespace-nowrap"
                 >
-                  <MotionLink
-                    to="/projects"
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 -translate-x-[180%] group-hover:translate-x-[260%] transition-transform duration-700"
+                  />
+                  <span className="relative z-10">Explore projects</span>
+                  <span
+                    aria-hidden="true"
+                    className="relative z-10 inline-block transition-transform duration-200 group-hover:translate-x-0.5"
+                  >
+                    →
+                  </span>
+                </MotionLink>
+
+                {resumeUrl ? (
+                  <motion.a
+                    href={resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     whileHover={{ scale: 1.022 }}
                     whileTap={{ scale: 0.965 }}
                     transition={APPLE_SPRING_SNAPPY}
-                    className="group relative overflow-hidden h-[45px] md:h-[48px] sm:min-w-[186px] px-6 rounded-full apple-glossy-pill-dark text-white text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center gap-2 transition-transform whitespace-nowrap"
+                    className="h-[45px] md:h-[48px] sm:min-w-[150px] px-6 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center transition-all whitespace-nowrap"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 -translate-x-[180%] group-hover:translate-x-[260%] transition-transform duration-700"
-                    />
-                    <span className="relative z-10">Explore projects</span>
-                    <span
-                      aria-hidden="true"
-                      className="relative z-10 inline-block transition-transform duration-200 group-hover:translate-x-0.5"
-                    >
-                      →
-                    </span>
+                    Download CV
+                  </motion.a>
+                ) : (
+                  <MotionLink
+                    to="/contact"
+                    whileHover={{ scale: 1.022 }}
+                    whileTap={{ scale: 0.965 }}
+                    transition={APPLE_SPRING_SNAPPY}
+                    className="h-[45px] md:h-[48px] sm:min-w-[150px] px-6 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center transition-all whitespace-nowrap"
+                  >
+                    Contact Me
                   </MotionLink>
+                )}
+              </motion.div>
 
-                  {resumeUrl ? (
-                    <motion.a
-                      href={resumeUrl}
+              {/* Inline Admin-Driven Social Links + Smooth Scroll Down Trigger */}
+              <motion.div
+                variants={heroMaskReveal(0.24)}
+                className="mt-6 md:mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] md:text-[13.5px]"
+              >
+                {heroSocialLinks.map((social, idx) => (
+                  <React.Fragment key={social.label}>
+                    {idx > 0 && (
+                      <span className="text-[#86868B]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <a
+                      href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      whileHover={{ scale: 1.022 }}
-                      whileTap={{ scale: 0.965 }}
-                      transition={APPLE_SPRING_SNAPPY}
-                      className="h-[45px] md:h-[48px] sm:min-w-[150px] px-6 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center transition-all whitespace-nowrap"
+                      className="font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
                     >
-                      Download CV
-                    </motion.a>
-                  ) : (
-                    <MotionLink
-                      to="/contact"
-                      whileHover={{ scale: 1.022 }}
-                      whileTap={{ scale: 0.965 }}
-                      transition={APPLE_SPRING_SNAPPY}
-                      className="h-[45px] md:h-[48px] sm:min-w-[150px] px-6 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[13.5px] md:text-[14px] font-medium tracking-[-0.01em] inline-flex items-center justify-center transition-all whitespace-nowrap"
+                      {social.label}
+                    </a>
+                  </React.Fragment>
+                ))}
+                {emailAddress && (
+                  <>
+                    {heroSocialLinks.length > 0 && (
+                      <span className="text-[#86868B]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <a
+                      href={`mailto:${emailAddress}`}
+                      className="hidden md:inline font-mono text-[12.5px] text-[#6E6E73] hover:text-[#0066CC] transition-colors break-all"
                     >
-                      Contact Me
-                    </MotionLink>
-                  )}
-                </motion.div>
-
-                {/* Inline Social Links + Smooth Scroll Down Trigger */}
-                <motion.div
-                  variants={heroMaskReveal(0.24)}
-                  className="mt-6 md:mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] md:text-[13.5px]"
-                >
-                  <a
-                    href={githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
-                  >
-                    GitHub ↗
-                  </a>
-                  <span className="text-[#86868B]" aria-hidden="true">
-                    ·
-                  </span>
-                  <a
-                    href={linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
-                  >
-                    LinkedIn ↗
-                  </a>
-                  <span className="text-[#86868B]" aria-hidden="true">
-                    ·
-                  </span>
-                  <a
-                    href={`mailto:${emailAddress}`}
-                    className="hidden md:inline font-mono text-[12.5px] text-[#6E6E73] hover:text-[#0066CC] transition-colors break-all"
-                  >
-                    {emailAddress}
-                  </a>
-                  <a
-                    href={`mailto:${emailAddress}`}
-                    className="md:hidden font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
-                  >
-                    Email ↗
-                  </a>
+                      {emailAddress}
+                    </a>
+                    <a
+                      href={`mailto:${emailAddress}`}
+                      className="md:hidden font-medium text-[#424245] hover:text-[#0066CC] transition-colors"
+                    >
+                      Email ↗
+                    </a>
+                  </>
+                )}
+                {(heroSocialLinks.length > 0 || emailAddress) && (
                   <span className="hidden md:inline text-[#86868B]" aria-hidden="true">
                     ·
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => smoothScrollTo('#disciplines', -86)}
-                    className="hidden md:inline-flex items-center gap-1 font-medium text-[#0066CC] hover:text-[#004999] transition-colors cursor-pointer"
+                )}
+                <button
+                  type="button"
+                  onClick={() => smoothScrollTo('#disciplines', -86)}
+                  className="hidden md:inline-flex items-center gap-1 font-medium text-[#0066CC] hover:text-[#004999] transition-colors cursor-pointer"
+                >
+                  <span>Explore stack</span>
+                  <motion.span
+                    animate={shouldReduceMotion ? undefined : { y: [0, 2.5, 0] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                    aria-hidden="true"
                   >
-                    <span>Explore stack</span>
-                    <motion.span
-                      animate={shouldReduceMotion ? undefined : { y: [0, 2.5, 0] }}
-                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                      aria-hidden="true"
-                    >
-                      ↓
-                    </motion.span>
-                  </button>
-                </motion.div>
+                    ↓
+                  </motion.span>
+                </button>
               </motion.div>
+            </motion.div>
 
-              {/* Right Interactive 3D Tilt Glossy Portrait */}
-              <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
-                <InteractivePortrait
-                  portraitUrl={portraitUrl}
-                  defaultPortrait={DEFAULT_PORTRAIT}
-                  portraitName={portraitName}
-                  portraitStack={HERO_DEFAULT_COPY.portraitStack}
-                  heroScrollProgress={heroScroll}
-                />
-              </div>
+            {/* Right Interactive 3D Tilt Glossy Portrait */}
+            <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
+              <InteractivePortrait
+                portraitUrl={DEFAULT_PORTRAIT}
+                defaultPortrait={DEFAULT_PORTRAIT}
+                portraitName={HERO_DEFAULT_COPY.portraitName}
+                portraitStack={HERO_DEFAULT_COPY.portraitStack}
+                heroScrollProgress={heroScroll}
+              />
             </div>
-          )}
+          </div>
         </div>
       </section>
 
@@ -410,7 +410,7 @@ export const Home = () => {
           }}
           className="max-w-[1160px] mx-auto px-5 will-change-transform"
         >
-          {/* Desktop 4-Column 3D Glossy Cards with smooth section jump */}
+          {/* Desktop Interactive Discipline Cards with smooth section jump */}
           <motion.div
             variants={staggerGrid(0.08, 0.03)}
             initial="hidden"
@@ -421,12 +421,11 @@ export const Home = () => {
           >
             {CORE_DISCIPLINES.map((item) => {
               const accent = DISCIPLINE_ACCENTS[item.num] || DISCIPLINE_ACCENTS['01'];
-              const targetPanel = DISCIPLINE_TARGET_PANELS[item.num] || '#capabilities';
               return (
                 <motion.button
                   key={item.num}
                   type="button"
-                  onClick={() => smoothScrollTo(targetPanel, -94)}
+                  onClick={() => smoothScrollTo(item.targetPanel, -94)}
                   variants={cardDepthReveal(0)}
                   whileHover={{ y: -6, scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
@@ -463,7 +462,7 @@ export const Home = () => {
             })}
           </motion.div>
 
-          {/* Mobile 2x2 Glossy Discipline Cards */}
+          {/* Mobile 2x2 Discipline Cards */}
           <motion.div
             variants={staggerGrid(0.06, 0.02)}
             initial="hidden"
@@ -473,12 +472,11 @@ export const Home = () => {
           >
             {CORE_DISCIPLINES.map((item) => {
               const accent = DISCIPLINE_ACCENTS[item.num] || DISCIPLINE_ACCENTS['01'];
-              const targetPanel = DISCIPLINE_TARGET_PANELS[item.num] || '#capabilities';
               return (
                 <motion.button
                   key={item.num}
                   type="button"
-                  onClick={() => smoothScrollTo(targetPanel, -86)}
+                  onClick={() => smoothScrollTo(item.targetPanel, -86)}
                   variants={cardDepthReveal(0)}
                   whileTap={{ scale: 0.96 }}
                   className="text-left apple-glossy-card rounded-[16px] p-[13px] min-h-[104px] flex flex-col justify-between"
@@ -544,73 +542,69 @@ export const Home = () => {
             style={{ y: capabilitiesGridY, scale: capabilitiesGridScale }}
             className="mt-8 md:mt-10 will-change-transform"
           >
-            {skillsLoading ? (
-              <SkillsBentoSkeleton />
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-[24px]">
-                {capabilityPanels.map((panel, index) => {
-                  const slideDirection = index % 2 === 0 ? -1 : 1;
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-[24px]">
+              {CAPABILITY_PANELS.map((panel, index) => {
+                const slideDirection = index % 2 === 0 ? -1 : 1;
 
-                  return (
+                return (
+                  <motion.div
+                    id={`panel-${panel.key}`}
+                    key={panel.key}
+                    variants={bentoSlideReveal(slideDirection, index * 0.06)}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={APPLE_VIEWPORT}
+                    whileHover={{ y: -2 }}
+                    transition={APPLE_SPRING}
+                    className="bg-[#F5F5F7] border border-black/[0.05] rounded-[20px] md:rounded-[24px] p-[16px] md:p-[24px] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1px_3px_rgba(15,23,42,0.03)] flex flex-col will-change-transform"
+                  >
+                    {/* Bento Panel Header */}
+                    <div className="pb-3.5 md:pb-4 border-b border-black/[0.06] flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-[34px] h-[34px] md:w-[40px] md:h-[40px] rounded-[10px] md:rounded-[11px] bg-white border border-black/[0.06] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0">
+                          <span className="hidden md:inline-flex">
+                            {getCategoryIcon(panel.iconKey, 18)}
+                          </span>
+                          <span className="inline-flex md:hidden">
+                            {getCategoryIcon(panel.iconKey, 15)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-display text-[15px] md:text-[17px] font-bold tracking-[-0.02em] text-[#1D1D1F] leading-[1.25]">
+                            <span className="hidden md:inline">{panel.title}</span>
+                            <span className="md:hidden">{panel.mobileTitle}</span>
+                          </h3>
+                          <p className="hidden md:block text-[12.5px] text-[#6E6E73] leading-[1.45] mt-0.5">
+                            {panel.subtitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span className="hidden md:inline font-mono text-[11px] font-medium tabular-nums text-[#86868B] pt-0.5 shrink-0">
+                        {panel.countLabel}
+                      </span>
+                    </div>
+
+                    {/* Waterfall Staggered Skill Tiles */}
                     <motion.div
-                      id={`panel-${panel.key}`}
-                      key={panel.key}
-                      variants={bentoSlideReveal(slideDirection, index * 0.06)}
+                      variants={staggerGrid(0.04, 0.08 + index * 0.04)}
                       initial="hidden"
                       whileInView="visible"
                       viewport={APPLE_VIEWPORT}
-                      whileHover={{ y: -2 }}
-                      transition={APPLE_SPRING}
-                      className="bg-[#F5F5F7] border border-black/[0.05] rounded-[20px] md:rounded-[24px] p-[16px] md:p-[24px] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_1px_3px_rgba(15,23,42,0.03)] flex flex-col will-change-transform"
+                      className="mt-3.5 md:mt-4 grid grid-cols-2 gap-[10px] md:gap-[12px]"
                     >
-                      {/* Bento Panel Header */}
-                      <div className="pb-3.5 md:pb-4 border-b border-black/[0.06] flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <div className="w-[34px] h-[34px] md:w-[40px] md:h-[40px] rounded-[10px] md:rounded-[11px] bg-white border border-black/[0.06] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-center shrink-0">
-                            <span className="hidden md:inline-flex">
-                              {getCategoryIcon(panel.iconKey, 18)}
-                            </span>
-                            <span className="inline-flex md:hidden">
-                              {getCategoryIcon(panel.iconKey, 15)}
-                            </span>
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="font-display text-[15px] md:text-[17px] font-bold tracking-[-0.02em] text-[#1D1D1F] leading-[1.25]">
-                              <span className="hidden md:inline">{panel.title}</span>
-                              <span className="md:hidden">{panel.mobileTitle}</span>
-                            </h3>
-                            <p className="hidden md:block text-[12.5px] text-[#6E6E73] leading-[1.45] mt-0.5">
-                              {panel.subtitle}
-                            </p>
-                          </div>
-                        </div>
-
-                        <span className="hidden md:inline font-mono text-[11px] font-medium tabular-nums text-[#86868B] pt-0.5 shrink-0">
-                          {panel.countLabel}
-                        </span>
-                      </div>
-
-                      {/* Waterfall Staggered Skill Tiles */}
-                      <motion.div
-                        variants={staggerGrid(0.04, 0.08 + index * 0.04)}
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={APPLE_VIEWPORT}
-                        className="mt-3.5 md:mt-4 grid grid-cols-2 gap-[10px] md:gap-[12px]"
-                      >
-                        {panel.skills.map((skill) => (
-                          <SkillCard
-                            key={skill._id || skill.name}
-                            skill={skill}
-                            variants={skillTileVariants}
-                          />
-                        ))}
-                      </motion.div>
+                      {panel.skills.map((skill) => (
+                        <SkillCard
+                          key={skill.name}
+                          skill={skill}
+                          variants={skillTileVariants}
+                        />
+                      ))}
                     </motion.div>
-                  );
-                })}
-              </div>
-            )}
+                  </motion.div>
+                );
+              })}
+            </div>
           </motion.div>
         </div>
       </section>

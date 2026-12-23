@@ -3,26 +3,23 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   FolderGit2,
-  Cpu,
-  User,
+  Link2,
   MessageSquare,
   Mail,
   ArrowUpRight,
+  Plus,
 } from 'lucide-react';
 import { selectIsAuthenticated } from '../../features/auth/authSlice';
 import { useGetAllProjectsAdminQuery } from '../../features/projects/projectsApiSlice';
-import { useGetAllSkillsAdminQuery } from '../../features/skills/skillsApiSlice';
 import { useGetAllCommentsAdminQuery } from '../../features/comments/commentsApiSlice';
 import { useGetAllMessagesAdminQuery } from '../../features/messages/messagesApiSlice';
 import { useGetProfileQuery } from '../../features/profile/profileApiSlice';
+import { resolveProfileLinks } from '../../config/siteConfig';
 import { Skeleton } from '../../components/common/Skeleton';
 
 export const AdminDashboard = () => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const { data: projects, isLoading: isProjectsLoading } = useGetAllProjectsAdminQuery(undefined, {
-    skip: !isAuthenticated,
-  });
-  const { data: skills, isLoading: isSkillsLoading } = useGetAllSkillsAdminQuery(undefined, {
     skip: !isAuthenticated,
   });
   const { data: comments, isLoading: isCommentsLoading } = useGetAllCommentsAdminQuery(undefined, {
@@ -36,6 +33,17 @@ export const AdminDashboard = () => {
   const messages = messagesResponse?.data || [];
   const unreadMessagesCount = messagesResponse?.unreadCount ?? 0;
 
+  const resolvedLinks = profile ? resolveProfileLinks(profile) : null;
+  const activeLinksCount = resolvedLinks
+    ? [
+        resolvedLinks.email,
+        resolvedLinks.github,
+        resolvedLinks.linkedin,
+        resolvedLinks.facebook,
+        resolvedLinks.resumeUrl,
+      ].filter(Boolean).length + resolvedLinks.customLinks.length
+    : 0;
+
   const stats = [
     {
       title: 'Total Projects',
@@ -44,14 +52,6 @@ export const AdminDashboard = () => {
       link: '/admin/projects',
       color: 'text-blue-400',
       bg: 'bg-blue-950/60 border-blue-800/60',
-    },
-    {
-      title: 'Active Skills',
-      value: skills ? skills.length : 0,
-      icon: Cpu,
-      link: '/admin/skills',
-      color: 'text-cyan-400',
-      bg: 'bg-cyan-950/60 border-cyan-800/60',
     },
     {
       title: 'User Comments',
@@ -71,9 +71,9 @@ export const AdminDashboard = () => {
       bg: 'bg-sky-950/60 border-sky-800/60',
     },
     {
-      title: 'Profile Status',
-      value: profile?.name ? 'Configured' : 'Incomplete',
-      icon: User,
+      title: 'Public Links',
+      value: profile ? `${activeLinksCount} Active` : 'Loading',
+      icon: Link2,
       link: '/admin/profile',
       color: 'text-emerald-400',
       bg: 'bg-emerald-950/60 border-emerald-800/60',
@@ -89,22 +89,31 @@ export const AdminDashboard = () => {
             Dashboard Overview
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Manage your dynamic portfolio content, projects, skills, and comments in one place.
+            Manage your projects, public social &amp; resume links, comments, and inquiries in one place.
           </p>
         </div>
 
-        <Link
-          to="/"
-          target="_blank"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors shadow-md shadow-blue-600/30"
-        >
-          <span>View Public Site</span>
-          <ArrowUpRight size={14} />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/admin/projects/new"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs transition-colors"
+          >
+            <Plus size={14} className="text-sky-400" />
+            <span>New Project</span>
+          </Link>
+          <Link
+            to="/"
+            target="_blank"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors shadow-md shadow-blue-600/30"
+          >
+            <span>View Public Site</span>
+            <ArrowUpRight size={14} />
+          </Link>
+        </div>
       </div>
 
       {/* Stats Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, idx) => {
           const Icon = stat.icon;
           return (
@@ -129,15 +138,21 @@ export const AdminDashboard = () => {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-baseline justify-between">
-                <span className="text-2xl font-extrabold text-slate-100 font-mono">
-                  {isProjectsLoading || isSkillsLoading || isCommentsLoading || isMessagesLoading ? (
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5">
+                <span
+                  className={`font-extrabold text-slate-100 font-mono leading-tight ${
+                    typeof stat.value === 'string'
+                      ? 'text-lg xl:text-[19px]'
+                      : 'text-2xl'
+                  }`}
+                >
+                  {isProjectsLoading || isCommentsLoading || isMessagesLoading ? (
                     <Skeleton className="h-8 w-12" />
                   ) : (
                     stat.value
                   )}
                 </span>
-                <span className="text-xs font-semibold text-blue-400 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                <span className="text-xs font-semibold text-blue-400 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                   Manage <ArrowUpRight size={12} />
                 </span>
               </div>

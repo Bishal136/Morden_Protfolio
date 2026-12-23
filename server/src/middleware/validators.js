@@ -44,6 +44,7 @@ const profileValidator = [
   body('title').optional().trim().notEmpty().withMessage('Title cannot be empty'),
   body('tagline').optional().trim(),
   body('aboutText').optional().trim(),
+  body('resumeUrl').optional({ checkFalsy: true }).trim(),
   body('socialLinks.email')
     .optional({ checkFalsy: true })
     .isEmail()
@@ -60,45 +61,27 @@ const profileValidator = [
     .optional({ checkFalsy: true })
     .isURL()
     .withMessage('Valid Facebook URL required'),
-];
-
-/**
- * Validator schema for Skill Creation
- */
-const skillValidator = [
-  body('name').trim().notEmpty().withMessage('Skill name is required'),
-  body('proficiency')
+  body('customLinks')
+    .optional()
+    .isArray()
+    .withMessage('Custom links must be an array'),
+  body('customLinks.*.label')
+    .trim()
     .notEmpty()
-    .withMessage('Proficiency percentage is required')
-    .isInt({ min: 0, max: 100 })
-    .withMessage('Proficiency must be an integer between 0 and 100'),
-  body('category')
+    .withMessage('Custom link label is required')
+    .isLength({ max: 40 })
+    .withMessage('Custom link label cannot exceed 40 characters'),
+  body('customLinks.*.url')
+    .trim()
+    .notEmpty()
+    .withMessage('Custom link URL is required')
+    .isURL({ require_protocol: false })
+    .withMessage('Valid URL required for custom link'),
+  body('customLinks.*.icon')
     .optional({ checkFalsy: true })
-    .isIn(['Frontend', 'Backend', 'Database', 'Language', 'Tools', 'Other'])
-    .withMessage('Category must be one of: Frontend, Backend, Database, Language, Tools, Other'),
-  body('order')
-    .optional({ checkFalsy: true })
-    .isInt({ min: 0 })
-    .withMessage('Order must be a non-negative integer'),
-];
-
-/**
- * Validator schema for Skill Update (fields optional)
- */
-const skillUpdateValidator = [
-  body('name').optional().trim().notEmpty().withMessage('Skill name cannot be empty'),
-  body('proficiency')
-    .optional({ checkFalsy: true })
-    .isInt({ min: 0, max: 100 })
-    .withMessage('Proficiency must be an integer between 0 and 100'),
-  body('category')
-    .optional({ checkFalsy: true })
-    .isIn(['Frontend', 'Backend', 'Database', 'Language', 'Tools', 'Other'])
-    .withMessage('Category must be one of: Frontend, Backend, Database, Language, Tools, Other'),
-  body('order')
-    .optional({ checkFalsy: true })
-    .isInt({ min: 0 })
-    .withMessage('Order must be a non-negative integer'),
+    .trim()
+    .isLength({ max: 24 }),
+  body('customLinks.*.isVisible').optional().isBoolean(),
 ];
 
 /**
@@ -113,6 +96,36 @@ const projectValidator = [
     .trim()
     .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
     .withMessage('Slug must consist of lowercase alphanumeric characters and hyphens only'),
+  body('category')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 80 })
+    .withMessage('Category cannot exceed 80 characters'),
+  body('architecture')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 120 })
+    .withMessage('Architecture summary cannot exceed 120 characters'),
+  body('role')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Role cannot exceed 100 characters'),
+  body('duration')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 60 })
+    .withMessage('Duration cannot exceed 60 characters'),
+  body('liveSiteUrl')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isURL({ require_protocol: false })
+    .withMessage('Please provide a valid Live Site URL'),
+  body('githubRepoUrl')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isURL({ require_protocol: false })
+    .withMessage('Please provide a valid GitHub Repository URL'),
   body('coverImageUrl').optional().trim(),
   body('demoVideoUrl').optional().trim(),
   body('techStack')
@@ -131,6 +144,12 @@ const projectValidator = [
     .optional()
     .isArray()
     .withMessage('Features must be an array of feature objects'),
+  body('challenges')
+    .optional()
+    .isArray()
+    .withMessage('Challenges must be an array of challenge objects'),
+  body('isFeatured').optional().isBoolean().withMessage('isFeatured must be a boolean'),
+  body('isPublished').optional().isBoolean().withMessage('isPublished must be a boolean'),
 ];
 
 /**
@@ -145,6 +164,36 @@ const projectUpdateValidator = [
     .trim()
     .matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
     .withMessage('Slug must consist of lowercase alphanumeric characters and hyphens only'),
+  body('category')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 80 })
+    .withMessage('Category cannot exceed 80 characters'),
+  body('architecture')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 120 })
+    .withMessage('Architecture summary cannot exceed 120 characters'),
+  body('role')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Role cannot exceed 100 characters'),
+  body('duration')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 60 })
+    .withMessage('Duration cannot exceed 60 characters'),
+  body('liveSiteUrl')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isURL({ require_protocol: false })
+    .withMessage('Please provide a valid Live Site URL'),
+  body('githubRepoUrl')
+    .optional({ checkFalsy: true })
+    .trim()
+    .isURL({ require_protocol: false })
+    .withMessage('Please provide a valid GitHub Repository URL'),
   body('coverImageUrl').optional().trim(),
   body('demoVideoUrl').optional().trim(),
   body('techStack')
@@ -163,6 +212,12 @@ const projectUpdateValidator = [
     .optional()
     .isArray()
     .withMessage('Features must be an array of feature objects'),
+  body('challenges')
+    .optional()
+    .isArray()
+    .withMessage('Challenges must be an array of challenge objects'),
+  body('isFeatured').optional().isBoolean().withMessage('isFeatured must be a boolean'),
+  body('isPublished').optional().isBoolean().withMessage('isPublished must be a boolean'),
 ];
 
 /**
@@ -222,8 +277,6 @@ module.exports = {
   validate,
   loginValidator,
   profileValidator,
-  skillValidator,
-  skillUpdateValidator,
   projectValidator,
   projectUpdateValidator,
   commentValidator,

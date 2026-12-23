@@ -1,4 +1,3 @@
-const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -11,11 +10,11 @@ const notFoundHandler = require('./middleware/notFoundHandler');
 
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
-const skillRoutes = require('./routes/skillRoutes');
 const projectRoutes = require('./routes/projectRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 const messageRoutes = require('./routes/messageRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const { UPLOADS_BASE_DIR, ensureUploadDirectories } = require('./services/uploadStorageService');
 
 const app = express();
 
@@ -29,7 +28,11 @@ app.use(
 // CORS Configuration
 const defaultOrigins = [
   'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:4173',
   'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
   'https://bishalprotfolio.vercel.app',
 ];
 
@@ -111,13 +114,13 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Static Uploads Folder
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Static Uploads Folder (Images & Videos saved directly on disk)
+ensureUploadDirectories();
+app.use('/uploads', express.static(UPLOADS_BASE_DIR, { maxAge: '7d' }));
 
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
-app.use('/api/skills', skillRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/messages', messageRoutes);

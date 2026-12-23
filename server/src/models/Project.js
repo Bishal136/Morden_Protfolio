@@ -20,6 +20,22 @@ const projectFeatureSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const projectChallengeSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    solution: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+  },
+  { _id: false }
+);
+
 const projectSchema = new mongoose.Schema(
   {
     title: {
@@ -64,6 +80,16 @@ const projectSchema = new mongoose.Schema(
       default: 'Full-Stack Developer',
       trim: true,
     },
+    category: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    architecture: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     duration: {
       type: String,
       default: '',
@@ -85,6 +111,10 @@ const projectSchema = new mongoose.Schema(
       type: [projectFeatureSchema],
       default: [],
     },
+    challenges: {
+      type: [projectChallengeSchema],
+      default: [],
+    },
     order: {
       type: Number,
       default: 0,
@@ -104,6 +134,7 @@ const projectSchema = new mongoose.Schema(
 );
 
 projectSchema.index({ order: 1 });
+projectSchema.index({ isPublished: 1, createdAt: -1 });
 
 const Project = mongoose.model('Project', projectSchema);
 

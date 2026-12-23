@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { selectIsAuthenticated, logout } from '../../features/auth/authSlice';
 import { useLogoutUserMutation } from '../../features/auth/authApiSlice';
 import { useGetProfileQuery } from '../../features/profile/profileApiSlice';
-import siteConfig from '../../config/siteConfig';
+import siteConfig, { resolveProfileLinks } from '../../config/siteConfig';
 import { APPLE_SPRING_SNAPPY } from '../../utils/appleMotion';
 
 const ResumeDocIcon = () => (
@@ -90,8 +90,8 @@ export const Navbar = () => {
     { name: 'Contact', path: '/contact' },
   ];
 
-  const resumeUrl = profile?.resumeUrl || siteConfig.resumeUrl;
-  const displayName = profile?.name || siteConfig.name;
+  const { resumeUrl } = resolveProfileLinks(profile);
+  const displayName = siteConfig.name;
 
   return (
     <header className="sticky top-[14px] md:top-[20px] mt-[14px] md:mt-[20px] z-50 w-full px-4 sm:px-5 max-w-[1160px] mx-auto">

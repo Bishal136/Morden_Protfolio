@@ -15,6 +15,13 @@ import {
   useUploadVideoMutation,
 } from '../../features/upload/uploadApiSlice';
 import { VideoPlayer } from './VideoPlayer';
+import { resolveMediaUrl } from '../../config/siteConfig';
+
+const isSupportedImageSelection = (file) => {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('image/')) return true;
+  return /\.(jpe?g|jfif|png|webp|gif|svg|avif)$/i.test(file.name || '');
+};
 
 export const MediaUploadField = ({
   type = 'image', // 'image' | 'video'
@@ -33,7 +40,9 @@ export const MediaUploadField = ({
   );
   const [dragActive, setDragActive] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [batchNotice, setBatchNotice] = useState('');
   const fileInputRef = useRef(null);
+  const singleReplaceModeRef = useRef(false);
 
   const [uploadImage, { isLoading: isUploadingSingleImage }] = useUploadImageMutation();
   const [uploadImages, { isLoading: isUploadingBatchImages }] = useUploadImagesMutation();
@@ -53,19 +62,29 @@ export const MediaUploadField = ({
   const processFiles = async (fileList) => {
     if (!fileList || fileList.length === 0) return;
     setUploadError('');
+    setBatchNotice('');
 
     const files = Array.from(fileList);
+    const forceSingle = singleReplaceModeRef.current;
+    singleReplaceModeRef.current = false;
 
     // If multiple files dropped/selected and onMultipleUpload is provided
-    if (multiple && onMultipleUpload && files.length > 1 && isImage) {
-      const invalidImage = files.find((f) => !f.type.startsWith('image/'));
+    if (multiple && onMultipleUpload && !forceSingle && files.length > 1 && isImage) {
+      if (files.length > 30) {
+        setUploadError('Maximum 30 images can be uploaded in a single batch.');
+        return;
+      }
+
+      const invalidImage = files.find((f) => !isSupportedImageSelection(f));
       if (invalidImage) {
-        setUploadError('All selected files must be valid images (JPG, PNG, WEBP, GIF, SVG).');
+        setUploadError(
+          `Unsupported file "${invalidImage.name}". Select JPG, PNG, WEBP, GIF, SVG, or AVIF images.`
+        );
         return;
       }
       const oversized = files.find((f) => f.size > 15 * 1024 * 1024);
       if (oversized) {
-        setUploadError('One or more images exceed the 15MB limit.');
+        setUploadError(`"${oversized.name}" exceeds the 15MB per-image limit.`);
         return;
       }
 
@@ -81,6 +100,10 @@ export const MediaUploadField = ({
           : [];
         if (urls.length > 0) {
           onMultipleUpload(urls);
+          setBatchNotice(`${urls.length} images uploaded cleanly.`);
+          setTimeout(() => setBatchNotice(''), 3500);
+        } else {
+          setUploadError('Upload completed, but no image URLs were returned by the server.');
         }
       } catch (err) {
         setUploadError(
@@ -93,10 +116,12 @@ export const MediaUploadField = ({
     // Single file processing
     const file = files[0];
     const isVideoFile = file.type.startsWith('video/');
-    const isImageFile = file.type.startsWith('image/');
+    const isImageFile = isSupportedImageSelection(file);
 
     if (isImage && !isImageFile) {
-      setUploadError('Please select a valid image file (JPG, PNG, WEBP, GIF, SVG).');
+      setUploadError(
+        'Please select a valid image file (JPG, PNG, WEBP, GIF, SVG, AVIF).'
+      );
       return;
     }
 
@@ -121,8 +146,12 @@ export const MediaUploadField = ({
         formData.append('image', file);
         const res = await uploadImage(formData).unwrap();
         if (res?.data?.url) {
-          if (multiple && onMultipleUpload) {
+          if (forceSingle && onChange) {
+            onChange(res.data.url);
+          } else if (multiple && onMultipleUpload) {
             onMultipleUpload([res.data.url]);
+            setBatchNotice('1 image uploaded cleanly.');
+            setTimeout(() => setBatchNotice(''), 3000);
           } else if (onChange) {
             onChange(res.data.url);
           }
@@ -201,7 +230,7 @@ export const MediaUploadField = ({
         </div>
       </div>
 
-      {/* Upload Error banner */}
+      {/* Upload Status & Error banners */}
       {uploadError && (
         <div className="p-2.5 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-xs flex items-center gap-2">
           <AlertCircle size={14} className="shrink-0" />
@@ -209,29 +238,41 @@ export const MediaUploadField = ({
         </div>
       )}
 
+      {batchNotice && (
+        <div className="p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2">
+          <CheckCircle2 size={14} className="shrink-0" />
+          <span>{batchNotice}</span>
+        </div>
+      )}
+
+      {/* Persistent Hidden File Input (works in both upload & URL replace modes) */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple={Boolean(multiple)}
+        accept={
+          isImage
+            ? 'image/*,.jpg,.jpeg,.jfif,.png,.webp,.gif,.svg,.avif'
+            : 'video/mp4,video/webm,video/ogg,video/quicktime,video/x-matroska'
+        }
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
       {/* Mode 1: File Upload (Drag & Drop Zone) */}
       {activeTab === 'upload' && (
         <div className="space-y-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple={multiple}
-            accept={
-              isImage
-                ? 'image/jpeg,image/png,image/webp,image/gif,image/svg+xml'
-                : 'video/mp4,video/webm,video/ogg,video/quicktime,video/x-matroska'
-            }
-            onChange={handleFileChange}
-            className="hidden"
-          />
-
           {!value ? (
             <div
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
               onDrop={handleDrop}
-              onClick={() => !isUploading && fileInputRef.current?.click()}
+              onClick={() => {
+                if (isUploading) return;
+                singleReplaceModeRef.current = false;
+                fileInputRef.current?.click();
+              }}
               className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
                 dragActive
                   ? 'border-cyan-400 bg-cyan-950/20'
@@ -258,7 +299,7 @@ export const MediaUploadField = ({
                 </div>
                 <p className="text-[11px] text-slate-500 font-mono">
                   {isImage
-                    ? `JPG, PNG, WEBP, GIF, SVG (Max 15MB each${multiple ? ', multiple allowed' : ''})`
+                    ? `JPG, PNG, WEBP, GIF, SVG, AVIF · Max 15MB each${multiple ? ' (Ctrl/Shift-select up to 30)' : ''}`
                     : 'MP4, WebM, OGG, MOV (Max 100MB)'}
                 </p>
               </div>
@@ -307,7 +348,10 @@ export const MediaUploadField = ({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => {
+                  singleReplaceModeRef.current = true;
+                  fileInputRef.current?.click();
+                }}
                 className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 text-[11px] font-medium border border-slate-800 transition-colors flex items-center gap-1"
                 title="Replace file"
               >
@@ -330,7 +374,7 @@ export const MediaUploadField = ({
           <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-800">
             {isImage ? (
               <img
-                src={value}
+                src={resolveMediaUrl(value)}
                 alt="Preview"
                 className="w-full h-full object-cover"
                 onError={(e) => {

@@ -53,6 +53,30 @@ const profileSchema = new mongoose.Schema(
         default: 'bishal@example.com',
       },
     },
+    customLinks: [
+      {
+        label: {
+          type: String,
+          required: [true, 'Link label is required'],
+          trim: true,
+          maxlength: 40,
+        },
+        url: {
+          type: String,
+          required: [true, 'Link URL is required'],
+          trim: true,
+        },
+        icon: {
+          type: String,
+          trim: true,
+          default: 'globe',
+        },
+        isVisible: {
+          type: Boolean,
+          default: true,
+        },
+      },
+    ],
   },
   {
     timestamps: true,

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { GithubIcon } from './SocialIcons';
 import { normalizeTags } from '../../utils/tagNormalizer';
+import { normalizeExternalUrl, resolveMediaUrl } from '../../config/siteConfig';
 import { getProjectDomainLabel } from '../../data/projectPresentation';
 import {
   APPLE_SPRING_SNAPPY,
@@ -30,9 +31,11 @@ export const ProjectCard = ({ project, index = 0 }) => {
 
   const defaultImage =
     'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80';
-  const previewImage = coverImageUrl || images[0] || defaultImage;
+  const previewImage = resolveMediaUrl(coverImageUrl || images[0]) || defaultImage;
   const domainLabel = getProjectDomainLabel(project);
   const normalizedTechStack = normalizeTags(techStack);
+  const liveSiteHref = normalizeExternalUrl(liveSiteUrl);
+  const githubRepoHref = normalizeExternalUrl(githubRepoUrl);
 
   return (
     <MotionArticle
@@ -127,9 +130,9 @@ export const ProjectCard = ({ project, index = 0 }) => {
         {/* Bottom Hairline + Action CTAs */}
         <div className="pt-3.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {liveSiteUrl && (
+            {liveSiteHref && (
               <a
-                href={liveSiteUrl}
+                href={liveSiteHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="h-[36px] px-3.5 rounded-full apple-glossy-pill-light text-[#1D1D1F] text-[12px] font-medium inline-flex items-center gap-1.5 active:scale-[0.97] transition-all"
@@ -141,19 +144,19 @@ export const ProjectCard = ({ project, index = 0 }) => {
               </a>
             )}
 
-            {githubRepoUrl && (
+            {githubRepoHref && (
               <a
-                href={githubRepoUrl}
+                href={githubRepoHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`h-[36px] rounded-full apple-glossy-pill-light text-[#424245] hover:text-[#1D1D1F] text-[12px] font-medium inline-flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
-                  liveSiteUrl ? 'w-[36px]' : 'px-3.5'
+                  liveSiteHref ? 'w-[36px]' : 'px-3.5'
                 }`}
                 aria-label={`View source code of ${title} on GitHub`}
                 title="GitHub Repo"
               >
                 <GithubIcon size={14} />
-                {!liveSiteUrl && <span>GitHub Repo</span>}
+                {!liveSiteHref && <span>GitHub Repo</span>}
               </a>
             )}
           </div>

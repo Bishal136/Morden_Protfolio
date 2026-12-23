@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useGetProfileQuery } from '../../features/profile/profileApiSlice';
 import { selectIsAuthenticated } from '../../features/auth/authSlice';
-import siteConfig from '../../config/siteConfig';
+import siteConfig, { resolveProfileLinks } from '../../config/siteConfig';
 
 export const Footer = () => {
   const { data: profile } = useGetProfileQuery();
@@ -11,10 +11,14 @@ export const Footer = () => {
   const { pathname } = useLocation();
   const isHomePage = pathname === '/';
 
-  const name = profile?.name || siteConfig.name;
-  const githubUrl = profile?.socialLinks?.github || siteConfig.socialLinks.github;
-  const linkedinUrl = profile?.socialLinks?.linkedin || siteConfig.socialLinks.linkedin;
-  const resumeUrl = profile?.resumeUrl || siteConfig.resumeUrl;
+  const name = siteConfig.name;
+  const {
+    github: githubUrl,
+    linkedin: linkedinUrl,
+    facebook: facebookUrl,
+    resumeUrl,
+    customLinks,
+  } = resolveProfileLinks(profile);
   const adminPath = isAuthenticated ? '/admin' : '/admin/login';
   const currentYear = new Date().getFullYear();
 
@@ -42,22 +46,47 @@ export const Footer = () => {
             <Link to="/contact" className="hover:text-[#1D1D1F] transition-colors">
               Contact
             </Link>
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#1D1D1F] transition-colors"
-            >
-              GitHub
-            </a>
-            <a
-              href={linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#1D1D1F] transition-colors"
-            >
-              LinkedIn
-            </a>
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#1D1D1F] transition-colors"
+              >
+                GitHub
+              </a>
+            )}
+            {linkedinUrl && (
+              <a
+                href={linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#1D1D1F] transition-colors"
+              >
+                LinkedIn
+              </a>
+            )}
+            {facebookUrl && (
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#1D1D1F] transition-colors"
+              >
+                Facebook
+              </a>
+            )}
+            {customLinks.map((item) => (
+              <a
+                key={item.id}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#1D1D1F] transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
             {resumeUrl && (
               <a
                 href={resumeUrl}
@@ -95,15 +124,45 @@ export const Footer = () => {
             <Link to="/contact" className="hover:text-[#1D1D1F] transition-colors">
               Contact
             </Link>
-            <span className="text-[#86868B]">·</span>
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#1D1D1F] transition-colors"
-            >
-              GitHub
-            </a>
+            {githubUrl && (
+              <>
+                <span className="text-[#86868B]">·</span>
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#1D1D1F] transition-colors"
+                >
+                  GitHub
+                </a>
+              </>
+            )}
+            {facebookUrl && (
+              <>
+                <span className="text-[#86868B]">·</span>
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#1D1D1F] transition-colors"
+                >
+                  Facebook
+                </a>
+              </>
+            )}
+            {customLinks.map((item) => (
+              <React.Fragment key={item.id}>
+                <span className="text-[#86868B]">·</span>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#1D1D1F] transition-colors"
+                >
+                  {item.label}
+                </a>
+              </React.Fragment>
+            ))}
             <span className="text-[#86868B]">·</span>
             <Link to={adminPath} className="hover:text-[#1D1D1F] transition-colors">
               Admin

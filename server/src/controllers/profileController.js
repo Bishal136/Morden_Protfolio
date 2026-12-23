@@ -46,11 +46,22 @@ const getProfile = async (req, res, next) => {
 const updateProfile = async (req, res, next) => {
   try {
     let profile = await Profile.findOne();
+    const payload = { ...req.body };
+
+    if (profile && payload.socialLinks && typeof payload.socialLinks === 'object') {
+      const existingSocials = profile.socialLinks?.toObject
+        ? profile.socialLinks.toObject()
+        : { ...(profile.socialLinks || {}) };
+      payload.socialLinks = {
+        ...existingSocials,
+        ...payload.socialLinks,
+      };
+    }
 
     if (!profile) {
-      profile = new Profile(req.body);
+      profile = new Profile(payload);
     } else {
-      Object.assign(profile, req.body);
+      Object.assign(profile, payload);
     }
 
     const updatedProfile = await profile.save();

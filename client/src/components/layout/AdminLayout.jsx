@@ -4,8 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard,
   FolderGit2,
-  Cpu,
-  User,
+  Link2,
   MessageSquare,
   Mail,
   LogOut,
@@ -38,8 +37,7 @@ export const AdminLayout = () => {
   const navItems = [
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard, end: true },
     { name: 'Manage Projects', path: '/admin/projects', icon: FolderGit2 },
-    { name: 'Manage Skills', path: '/admin/skills', icon: Cpu },
-    { name: 'Profile & About', path: '/admin/profile', icon: User },
+    { name: 'Social & Links', path: '/admin/profile', icon: Link2 },
     { name: 'Comments', path: '/admin/comments', icon: MessageSquare },
     {
       name: 'Messages',

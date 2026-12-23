@@ -21,6 +21,44 @@ export const PROJECTS_PAGE_COPY = {
   ],
 };
 
+export const PROJECT_CATEGORY_PRESETS = [
+  'Full-Stack Web',
+  'SaaS Platform',
+  'Mobile Application',
+  'Enterprise Backend',
+  'Systems Engineering',
+  'AI / LLM Platform',
+  'IoT & Web Systems',
+  'Frontend Engineering',
+];
+
+export const TECH_STACK_PRESET_GROUPS = [
+  {
+    group: 'Frontend & Mobile',
+    tags: [
+      'React.js',
+      'React Native',
+      'Redux Toolkit',
+      'Tailwind CSS',
+      'TypeScript',
+      'JavaScript',
+      'Vue.js',
+    ],
+  },
+  {
+    group: 'Backend & APIs',
+    tags: ['Node.js', 'Express.js', 'Java', 'Spring Boot', 'JWT & Auth', 'Stripe'],
+  },
+  {
+    group: 'Databases & Cache',
+    tags: ['MongoDB', 'MySQL', 'PostgreSQL', 'Redis', 'Caching'],
+  },
+  {
+    group: 'Systems, AI & Ops',
+    tags: ['C', 'POSIX API', 'Valgrind', 'LLM Integration', 'Docker', 'Git & GitHub'],
+  },
+];
+
 export const PROJECT_DETAILS_COPY = {
   breadcrumbRoot: 'Projects',
   caseStudyLabel: 'CASE STUDY',
@@ -90,6 +128,10 @@ const CATEGORY_RULES = [
 ];
 
 export function deriveProjectCategory(normalizedTags = [], project = {}) {
+  if (project?.category && typeof project.category === 'string' && project.category.trim()) {
+    return project.category.trim();
+  }
+
   const lowerTags = normalizedTags.map((t) => t.toLowerCase());
   const rule = CATEGORY_RULES.find((entry) =>
     entry.match.every((req) => lowerTags.includes(req))
@@ -146,8 +188,14 @@ const METADATA_TECH_GROUPS = [
     highlightPrefix: 'Schema modeling and persistent storage backed by',
   },
   {
-    label: 'Payments',
-    candidates: ['Stripe', 'JWT & Auth', 'LLM Integration', 'Docker'],
+    label: 'Security & Ops',
+    candidates: ['Stripe', 'JWT & Auth', 'LLM Integration', 'Docker', 'Git & GitHub'],
+    resolveLabel: (matched) => {
+      const hasStripe = matched.includes('Stripe');
+      if (hasStripe && matched.length === 1) return 'Payments';
+      if (hasStripe) return 'Payments & Ops';
+      return 'Security & Ops';
+    },
     highlightTitle: 'Integrations & Security',
     highlightPrefix: 'Production service integrations configured with',
   },
@@ -161,7 +209,8 @@ export function buildProjectMetadataRows(project, normalizedTags = []) {
   for (const group of METADATA_TECH_GROUPS) {
     const matched = group.candidates.filter((item) => normalizedTags.includes(item));
     if (matched.length > 0) {
-      rows.push({ label: group.label, value: matched.join(' · ') });
+      const rowLabel = group.resolveLabel ? group.resolveLabel(matched) : group.label;
+      rows.push({ label: rowLabel, value: matched.join(' · ') });
     }
   }
 

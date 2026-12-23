@@ -1,6 +1,6 @@
 /**
- * Penpot-matched Homepage capability structure, discipline strip,
- * and engineering principles (Row 1 / Home — Desktop 1440px & Mobile 390px).
+ * Hardcoded Homepage capability panels (20 core skills), quick-jump
+ * disciplines, and shared editorial copy fallbacks.
  */
 
 export const DISCIPLINE_ACCENTS = {
@@ -52,280 +52,6 @@ export const HERO_DEFAULT_COPY = {
   portraitStack: 'MERN · JAVA · APP · C',
 };
 
-export const CORE_DISCIPLINES = [
-  {
-    num: '01',
-    title: 'MERN Stack Developer',
-    mobileTitle: 'MERN Stack',
-    description: 'React 19, Redux Toolkit, Node.js, Express & MongoDB',
-    mobileDescription: 'React 19, Node, Mongo',
-  },
-  {
-    num: '02',
-    title: 'Java Full-Stack',
-    mobileTitle: 'Java Full-Stack',
-    description: 'Java, Spring Boot, JPA/Hibernate, REST APIs & MySQL',
-    mobileDescription: 'Java, Spring Boot, SQL',
-  },
-  {
-    num: '03',
-    title: 'App Developer',
-    mobileTitle: 'App Developer',
-    description: 'React Native, Android/iOS UI, Offline State & REST Sync',
-    mobileDescription: 'React Native & Mobile',
-  },
-  {
-    num: '04',
-    title: 'Systems (C) & LLM Ops',
-    mobileTitle: 'Systems & LLM',
-    description: 'POSIX C, Valgrind Audits, LLM Integration & Linux VPS',
-    mobileDescription: 'POSIX C & Linux VPS',
-  },
-];
-
-export const CAPABILITY_PANELS = [
-  {
-    key: 'frontend',
-    iconKey: 'frontend',
-    title: 'Frontend & Mobile App Development',
-    mobileTitle: 'Frontend & Mobile Apps',
-    subtitle: 'Reactive web UI, mobile apps & design systems',
-    matchCategories: ['frontend', 'mobile', 'ui', 'app'],
-    skills: [
-      {
-        _id: 'penpot-react',
-        name: 'React.js 19',
-        mobileName: 'React.js 19',
-        subtitle: 'Hooks & Router',
-        icon: 'react',
-        tier: 'Core',
-        filterTag: 'React.js',
-        aliases: ['react', 'react.js', 'react.js 19', 'reactjs'],
-      },
-      {
-        _id: 'penpot-react-native',
-        name: 'React Native',
-        mobileName: 'React Native',
-        subtitle: 'Android / iOS',
-        icon: 'react native',
-        tier: 'Core',
-        filterTag: 'React Native',
-        aliases: ['react native', 'react-native'],
-      },
-      {
-        _id: 'penpot-redux',
-        name: 'Redux Toolkit',
-        mobileName: 'Redux Toolkit',
-        subtitle: 'RTK Query Cache',
-        icon: 'redux',
-        tier: 'Core',
-        filterTag: 'Redux Toolkit',
-        aliases: ['redux', 'redux toolkit', 'rtk', 'rtk query'],
-      },
-      {
-        _id: 'penpot-tailwind',
-        name: 'Tailwind CSS',
-        mobileName: 'Tailwind CSS',
-        subtitle: 'UI Systems',
-        icon: 'tailwind',
-        tier: 'Core',
-        filterTag: 'Tailwind CSS',
-        aliases: ['tailwind', 'tailwind css', 'tailwindcss'],
-      },
-      {
-        _id: 'penpot-javascript',
-        name: 'JavaScript ES6+',
-        mobileName: 'JavaScript',
-        subtitle: 'Core Language',
-        icon: 'javascript',
-        tier: 'Core',
-        filterTag: 'JavaScript',
-        aliases: ['javascript', 'javascript es6+', 'js', 'es6'],
-      },
-      {
-        _id: 'penpot-typescript',
-        name: 'TypeScript',
-        mobileName: 'TypeScript',
-        subtitle: 'Type Safety',
-        icon: 'typescript',
-        tier: 'Prod',
-        filterTag: 'TypeScript',
-        aliases: ['typescript', 'ts'],
-      },
-    ],
-  },
-  {
-    key: 'backend',
-    iconKey: 'backend',
-    title: 'MERN & Java Full-Stack Backend',
-    mobileTitle: 'MERN & Java Backend',
-    subtitle: 'Hardened REST APIs, Spring Boot microservices & auth pipelines',
-    matchCategories: ['backend', 'api', 'server'],
-    skills: [
-      {
-        _id: 'penpot-node',
-        name: 'Node.js',
-        mobileName: 'Node.js',
-        subtitle: 'Async Runtime',
-        icon: 'node',
-        tier: 'Core',
-        filterTag: 'Node.js',
-        aliases: ['node', 'node.js', 'nodejs'],
-      },
-      {
-        _id: 'penpot-express',
-        name: 'Express.js',
-        mobileName: 'Express.js',
-        subtitle: 'REST Middleware',
-        icon: 'express',
-        tier: 'Core',
-        filterTag: 'Express.js',
-        aliases: ['express', 'express.js', 'expressjs'],
-      },
-      {
-        _id: 'penpot-java',
-        name: 'Java',
-        mobileName: 'Java',
-        subtitle: 'OOP & Concurrency',
-        icon: 'java',
-        tier: 'Core',
-        filterTag: 'Java',
-        aliases: ['java'],
-      },
-      {
-        _id: 'penpot-spring',
-        name: 'Spring Boot',
-        mobileName: 'Spring Boot',
-        subtitle: 'JPA & Services',
-        icon: 'spring',
-        tier: 'Core',
-        filterTag: 'Spring Boot',
-        aliases: ['spring', 'spring boot', 'springboot'],
-      },
-      {
-        _id: 'penpot-jwt',
-        name: 'JWT & OAuth2',
-        mobileName: 'JWT & Auth',
-        subtitle: 'RBAC Security',
-        icon: 'jwt',
-        tier: 'Prod',
-        filterTag: 'JWT & Auth',
-        aliases: ['jwt', 'jwt & oauth2', 'jwt & auth', 'oauth', 'oauth2'],
-      },
-      {
-        _id: 'penpot-stripe',
-        name: 'Stripe API',
-        mobileName: 'Stripe API',
-        subtitle: 'Webhooks & Pay',
-        icon: 'stripe',
-        tier: 'Prod',
-        filterTag: 'Stripe',
-        aliases: ['stripe', 'stripe api'],
-      },
-    ],
-  },
-  {
-    key: 'database',
-    iconKey: 'database',
-    title: 'Databases & Data Modeling',
-    mobileTitle: 'Databases & Data',
-    subtitle: 'Document indexing, relational integrity & caching layers',
-    matchCategories: ['database', 'data', 'sql', 'nosql'],
-    skills: [
-      {
-        _id: 'penpot-mongodb',
-        name: 'MongoDB',
-        mobileName: 'MongoDB',
-        subtitle: 'Mongoose & Index',
-        icon: 'mongodb',
-        tier: 'Core',
-        filterTag: 'MongoDB',
-        aliases: ['mongodb', 'mongo', 'mongoose'],
-      },
-      {
-        _id: 'penpot-mysql',
-        name: 'MySQL',
-        mobileName: 'MySQL',
-        subtitle: 'Relational SQL',
-        icon: 'mysql',
-        tier: 'Core',
-        filterTag: 'MySQL',
-        aliases: ['mysql'],
-      },
-      {
-        _id: 'penpot-postgresql',
-        name: 'PostgreSQL',
-        mobileName: 'PostgreSQL',
-        subtitle: 'ACID & Joins',
-        icon: 'postgres',
-        tier: 'Prod',
-        filterTag: 'PostgreSQL',
-        aliases: ['postgresql', 'postgres'],
-      },
-      {
-        _id: 'penpot-caching',
-        name: 'Caching & ODM',
-        mobileName: 'Caching',
-        subtitle: 'RTK & Query Opt.',
-        icon: 'caching',
-        tier: 'Prod',
-        filterTag: 'Caching',
-        aliases: ['caching', 'caching & odm', 'redis', 'odm'],
-      },
-    ],
-  },
-  {
-    key: 'systems',
-    iconKey: 'systems',
-    title: 'Systems (C), LLM & Deployment',
-    mobileTitle: 'Systems (C), LLM & Ops',
-    subtitle: 'Memory-safe C utilities, AI pipelines & Linux VPS',
-    matchCategories: ['system', 'devops', 'cloud', 'tool', 'llm'],
-    skills: [
-      {
-        _id: 'penpot-c',
-        name: 'C Programming',
-        mobileName: 'C Language',
-        subtitle: 'POSIX & Valgrind',
-        icon: 'c',
-        tier: 'Core',
-        filterTag: 'C',
-        aliases: ['c', 'c programming', 'c language'],
-      },
-      {
-        _id: 'penpot-git',
-        name: 'Git & GitHub',
-        mobileName: 'Git & GitHub',
-        subtitle: 'CI & Workflows',
-        icon: 'git',
-        tier: 'Core',
-        filterTag: 'Git & GitHub',
-        aliases: ['git', 'github', 'git & github'],
-      },
-      {
-        _id: 'penpot-llm',
-        name: 'LLM Integration',
-        mobileName: 'LLM Ops',
-        subtitle: 'AI Pipelines',
-        icon: 'llm',
-        tier: 'Prod',
-        filterTag: 'LLM Integration',
-        aliases: ['llm', 'llm integration', 'llm ops', 'ai pipelines'],
-      },
-      {
-        _id: 'penpot-docker',
-        name: 'Docker & Linux',
-        mobileName: 'Docker / VPS',
-        subtitle: 'VPS Deployment',
-        icon: 'docker',
-        tier: 'Prod',
-        filterTag: 'Docker',
-        aliases: ['docker', 'docker & linux', 'docker / vps', 'linux', 'vps'],
-      },
-    ],
-  },
-];
-
 export const SKILLS_SECTION_COPY = {
   eyebrow: 'SKILLS & STACK',
   title: 'Technical Capabilities',
@@ -368,70 +94,220 @@ export const ABOUT_SECTION_COPY = {
   mobileQuoteAuthor: '— Alex Rivera, Senior Backend Engineer',
 };
 
-/**
- * Merges live visible DB skills into the 4 Penpot canonical capability panels.
- * Base 20 skills retain Penpot-matched titles, subtitles, and tiers while
- * extra visible Admin-created skills append neatly to their matching panel.
- */
-export function buildCapabilityPanels(dbSkills = []) {
-  const visibleDbSkills = Array.isArray(dbSkills)
-    ? dbSkills.filter((skill) => skill && skill.isVisible !== false)
-    : [];
+export const CORE_DISCIPLINES = [
+  {
+    num: '01',
+    targetPanel: '#panel-frontend',
+    title: 'MERN Stack Developer',
+    mobileTitle: 'MERN Stack',
+    description: 'React 19, Redux Toolkit, Node.js, Express & MongoDB',
+    mobileDescription: 'React 19, Node, Mongo',
+  },
+  {
+    num: '02',
+    targetPanel: '#panel-backend',
+    title: 'Java Full-Stack',
+    mobileTitle: 'Java Full-Stack',
+    description: 'Java, Spring Boot, JPA/Hibernate, REST APIs & MySQL',
+    mobileDescription: 'Java, Spring Boot, SQL',
+  },
+  {
+    num: '03',
+    targetPanel: '#panel-frontend',
+    title: 'App Developer',
+    mobileTitle: 'App Developer',
+    description: 'React Native, Android/iOS UI, Offline State & REST Sync',
+    mobileDescription: 'React Native & Mobile',
+  },
+  {
+    num: '04',
+    targetPanel: '#panel-systems',
+    title: 'Systems (C) & LLM Ops',
+    mobileTitle: 'Systems & LLM',
+    description: 'POSIX C, Valgrind Audits, LLM Integration & Linux VPS',
+    mobileDescription: 'POSIX C & Linux VPS',
+  },
+];
 
-  const matchedDbIds = new Set();
-
-  const panels = CAPABILITY_PANELS.map((panel) => {
-    const resolvedSkills = panel.skills.map((preset) => {
-      const dbMatch = visibleDbSkills.find((dbSkill) => {
-        const dbName = (dbSkill.name || '').trim().toLowerCase();
-        return (
-          dbName === preset.name.toLowerCase() ||
-          preset.aliases.some((alias) => alias === dbName)
-        );
-      });
-
-      if (dbMatch) {
-        matchedDbIds.add(dbMatch._id);
-        return {
-          ...preset,
-          _id: dbMatch._id || preset._id,
-          icon: dbMatch.icon || preset.icon,
-          proficiency: dbMatch.proficiency,
-        };
-      }
-      return preset;
-    });
-
-    return {
-      ...panel,
-      skills: resolvedSkills,
-    };
-  });
-
-  // Append any additional Admin-created visible skills into their matching panel
-  visibleDbSkills.forEach((dbSkill) => {
-    if (matchedDbIds.has(dbSkill._id)) return;
-
-    const categoryLower = (dbSkill.category || '').toLowerCase();
-    const targetPanel =
-      panels.find((panel) =>
-        panel.matchCategories.some((keyword) => categoryLower.includes(keyword))
-      ) || panels[3];
-
-    targetPanel.skills.push({
-      _id: dbSkill._id,
-      name: dbSkill.name,
-      mobileName: dbSkill.name,
-      subtitle: dbSkill.category || 'Engineering',
-      icon: dbSkill.icon || dbSkill.name,
-      proficiency: dbSkill.proficiency ?? 80,
-      filterTag: dbSkill.name,
-      category: dbSkill.category,
-    });
-  });
-
-  return panels.map((panel) => ({
-    ...panel,
-    countLabel: String(panel.skills.length).padStart(2, '0'),
-  }));
-}
+export const CAPABILITY_PANELS = [
+  {
+    key: 'frontend',
+    iconKey: 'frontend',
+    title: 'Frontend & Mobile App Development',
+    mobileTitle: 'Frontend & Mobile Apps',
+    subtitle: 'Reactive web UI, mobile apps & design systems',
+    countLabel: '06',
+    skills: [
+      {
+        name: 'React.js 19',
+        mobileName: 'React.js 19',
+        subtitle: 'Hooks & Router',
+        icon: 'react',
+        filterTag: 'React.js',
+      },
+      {
+        name: 'React Native',
+        mobileName: 'React Native',
+        subtitle: 'Android / iOS',
+        icon: 'react native',
+        filterTag: 'React Native',
+      },
+      {
+        name: 'Redux Toolkit',
+        mobileName: 'Redux Toolkit',
+        subtitle: 'RTK Query Cache',
+        icon: 'redux',
+        filterTag: 'Redux Toolkit',
+      },
+      {
+        name: 'Tailwind CSS',
+        mobileName: 'Tailwind CSS',
+        subtitle: 'UI Systems',
+        icon: 'tailwind',
+        filterTag: 'Tailwind CSS',
+      },
+      {
+        name: 'JavaScript ES6+',
+        mobileName: 'JavaScript',
+        subtitle: 'Core Language',
+        icon: 'javascript',
+        filterTag: 'JavaScript',
+      },
+      {
+        name: 'TypeScript',
+        mobileName: 'TypeScript',
+        subtitle: 'Type Safety',
+        icon: 'typescript',
+        filterTag: 'TypeScript',
+      },
+    ],
+  },
+  {
+    key: 'backend',
+    iconKey: 'backend',
+    title: 'MERN & Java Full-Stack Backend',
+    mobileTitle: 'MERN & Java Backend',
+    subtitle: 'Hardened REST APIs, Spring Boot microservices & auth pipelines',
+    countLabel: '06',
+    skills: [
+      {
+        name: 'Node.js',
+        mobileName: 'Node.js',
+        subtitle: 'Async Runtime',
+        icon: 'node',
+        filterTag: 'Node.js',
+      },
+      {
+        name: 'Express.js',
+        mobileName: 'Express.js',
+        subtitle: 'REST Middleware',
+        icon: 'express',
+        filterTag: 'Express.js',
+      },
+      {
+        name: 'Java',
+        mobileName: 'Java',
+        subtitle: 'OOP & Concurrency',
+        icon: 'java',
+        filterTag: 'Java',
+      },
+      {
+        name: 'Spring Boot',
+        mobileName: 'Spring Boot',
+        subtitle: 'JPA & Services',
+        icon: 'spring',
+        filterTag: 'Spring Boot',
+      },
+      {
+        name: 'JWT & OAuth2',
+        mobileName: 'JWT & Auth',
+        subtitle: 'RBAC Security',
+        icon: 'jwt',
+        filterTag: 'JWT & Auth',
+      },
+      {
+        name: 'Stripe API',
+        mobileName: 'Stripe API',
+        subtitle: 'Webhooks & Pay',
+        icon: 'stripe',
+        filterTag: 'Stripe',
+      },
+    ],
+  },
+  {
+    key: 'database',
+    iconKey: 'database',
+    title: 'Databases & Data Modeling',
+    mobileTitle: 'Databases & Data',
+    subtitle: 'Document indexing, relational integrity & caching layers',
+    countLabel: '04',
+    skills: [
+      {
+        name: 'MongoDB',
+        mobileName: 'MongoDB',
+        subtitle: 'Mongoose & Index',
+        icon: 'mongodb',
+        filterTag: 'MongoDB',
+      },
+      {
+        name: 'MySQL',
+        mobileName: 'MySQL',
+        subtitle: 'Relational SQL',
+        icon: 'mysql',
+        filterTag: 'MySQL',
+      },
+      {
+        name: 'PostgreSQL',
+        mobileName: 'PostgreSQL',
+        subtitle: 'ACID & Joins',
+        icon: 'postgres',
+        filterTag: 'PostgreSQL',
+      },
+      {
+        name: 'Caching & ODM',
+        mobileName: 'Caching',
+        subtitle: 'RTK & Query Opt.',
+        icon: 'caching',
+        filterTag: 'Caching',
+      },
+    ],
+  },
+  {
+    key: 'systems',
+    iconKey: 'systems',
+    title: 'Systems (C), LLM & Deployment',
+    mobileTitle: 'Systems (C), LLM & Ops',
+    subtitle: 'Memory-safe C utilities, AI pipelines & Linux VPS',
+    countLabel: '04',
+    skills: [
+      {
+        name: 'C Programming',
+        mobileName: 'C Language',
+        subtitle: 'POSIX & Valgrind',
+        icon: 'c',
+        filterTag: 'C',
+      },
+      {
+        name: 'Git & GitHub',
+        mobileName: 'Git & GitHub',
+        subtitle: 'CI & Workflows',
+        icon: 'git',
+        filterTag: 'Git & GitHub',
+      },
+      {
+        name: 'LLM Integration',
+        mobileName: 'LLM Ops',
+        subtitle: 'AI Pipelines',
+        icon: 'llm',
+        filterTag: 'LLM Integration',
+      },
+      {
+        name: 'Docker & Linux',
+        mobileName: 'Docker / VPS',
+        subtitle: 'VPS Deployment',
+        icon: 'docker',
+        filterTag: 'Docker',
+      },
+    ],
+  },
+];
